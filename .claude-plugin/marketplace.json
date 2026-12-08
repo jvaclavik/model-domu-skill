@@ -1,0 +1,14 @@
+{
+  "name": "model-domu-skill",
+  "description": "Skill pro Claude Code: 3D model domu z projektové dokumentace.",
+  "owner": {
+    "name": "Jan Václavík"
+  },
+  "plugins": [
+    {
+      "name": "model-domu",
+      "source": "./",
+      "description": "Interaktivní 3D model vlastního domu z výkresů, náčrtu nebo fotek – průvodce pro lidi, kteří neprogramují (česky)."
+    }
+  ]
+}

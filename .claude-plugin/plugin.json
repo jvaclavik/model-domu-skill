@@ -1,0 +1,10 @@
+{
+  "name": "model-domu",
+  "version": "0.1.0",
+  "description": "Interaktivní 3D model vlastního domu z výkresů, náčrtu nebo fotek – průvodce pro lidi, kteří neprogramují (česky).",
+  "author": {
+    "name": "Jan Václavík"
+  },
+  "license": "GPL-3.0-or-later",
+  "keywords": ["3d", "dům", "architektura", "výkresy", "three.js"]
+}
