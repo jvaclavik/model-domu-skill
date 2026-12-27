@@ -2,16 +2,18 @@
   "name": "model-domu",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "nahled": "vite --open",
     "build": "tsc --noEmit && vite build",
+    "build:s-okolim": "tsc --noEmit && vite build --mode s-okolim",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "kontrola": "tsx nastroje/kontrola.ts",
     "vykres": "node nastroje/vykres.mjs",
+    "okoli": "tsx nastroje/okoli.ts",
     "snimek": "node nastroje/snimek.mjs"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 // Ovládací panel prohlížeče. Data domu jsou v src/dum/dum.ts, 3D engine v src/engine/.
 import './styles.css'
 import type { Dum, Polozka } from './engine/typy'
-import { Prohlizec, type Pohled } from './engine/viewer'
+import { Prohlizec, type Pohled, type Popisky } from './engine/viewer'
 import { zkontroluj } from './engine/kontrola'
 import { vychodZapad } from './engine/slunce'
 import { KATALOG } from './nabytek/katalog'
@@ -15,6 +15,7 @@ const h = (html: string) => {
 }
 
 let dum: Dum = DUM
+const DOTYK = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
 const VYVOJ = import.meta.env.DEV
 const klicUlozeni = () => `model-domu:${dum.nazev}:nabytek`
 
@@ -26,14 +27,38 @@ const v = new Prohlizec($('#scena'), {
   nabytekZmenen: (l) => ulozNabytek(l),
   chuze: (zap) => {
     $('#napoveda-chuze').hidden = !zap
+    $('#zamerovac').hidden = !zap
+    $('#joystick').hidden = !zap || !DOTYK
+    document.body.classList.toggle('chuze', zap)
     $<HTMLButtonElement>('#chuze').classList.toggle('on', zap)
+    document.querySelectorAll('#lista .panacek').forEach((b) => b.classList.toggle('on', zap))
     if (zap) {
       $<HTMLSelectElement>('#rezim').value = 'cely'
       $<HTMLInputElement>('#rez').checked = false
+      oznacPodlazi()
     }
+  },
+  cilChuze: (text, zachyceno) => {
+    const z = $('#zamerovac')
+    if (z.dataset.text !== text) z.dataset.text = text
+    z.classList.toggle('akce', !!text)
+    z.classList.toggle('zachyceno', zachyceno)
+  },
+  okoli: (o) => {
+    $('#radekOkoli').hidden = false
+    $('#zdroj').textContent = `Okolí ${o.zdroj}`
+    $('#zdroj').hidden = !v.aktualniVolby.okoli
+    const a = dum.poloha?.azimutSeveru ?? 0, d = Math.abs(((a - o.azimut + 540) % 360) - 180)
+    if (d > 1) console.warn(`Okolí je natočené na azimut ${o.azimut}°, v dum.ts je ${a}° – oprav poloha.azimutSeveru, nebo spusť znovu npm run okoli.`)
   },
 })
 ;(window as unknown as { model: Prohlizec }).model = v // pro ovládání z konzole / automatizace
+
+const DRUHY_POPISKU: ['mistnosti' | 'objekty' | 'slunce', string, string, string][] = [
+  ['mistnosti', '🚪', 'Místnosti', 'Názvy a plochy místností při zobrazení jednoho podlaží (Shift + P)'],
+  ['objekty', '🛋', 'Objekty', 'Nábytek a zahrada (N)'],
+  ['slunce', '☀️', 'Slunce', 'Východ, poledne a západ'],
+]
 
 // ─────────────── panel ───────────────
 function postavPanel() {
@@ -53,10 +78,14 @@ function postavPanel() {
       <h2>Zobrazení</h2>
       <label>Podlaží <select id="rezim"><option value="cely">Celý dům</option>${[...dum.podlazi].sort((a, b) => b.uroven - a.uroven).map((x) => `<option value="${x.id}">${x.nazev}</option>`).join('')}</select></label>
       <label class="chk"><input type="checkbox" id="rez"> Řez ve výšce 1,2 m (půdorys)</label>
-      <label class="chk"><input type="checkbox" id="popisky" checked> Popisky místností (u jednoho podlaží)</label>
-      <label class="chk"><input type="checkbox" id="teren" checked> Terén a okolí</label>
+      <label class="chk"><input type="checkbox" id="teren" checked> Terén a zahrada</label>
+      <label class="chk" id="radekOkoli" hidden><input type="checkbox" id="okoli" checked> Skutečné okolí a krajina <kbd>O</kbd></label>
       <label class="chk"><input type="checkbox" id="mrizka"> Mřížka 1 m se souřadnicemi</label>
       ${VYVOJ && dum.podklady?.length ? `<label class="chk"><input type="checkbox" id="podklad"> Výkres pod modelem</label><input type="range" id="podkladOp" min="0.1" max="1" step="0.05" value="0.6" title="průhlednost výkresu">` : ''}
+    </section>
+    <section>
+      <h2><label class="chk"><input type="checkbox" id="popisky"> Popisky <kbd>P</kbd></label></h2>
+      <div class="chipy" id="druhyPopisku">${DRUHY_POPISKU.map(([k, ik, t, tip]) => `<button data-popisky="${k}" title="${tip}"><i>${ik}</i>${t}</button>`).join('')}</div>
     </section>
     <section>
       <h2>Pohled</h2>
@@ -68,7 +97,8 @@ function postavPanel() {
       <label>Den <input type="date" id="den"></label>
       <label>Čas <input type="range" id="cas" min="0" max="1439" step="5"></label>
       <div id="slunceInfo" class="pozn"></div>
-      <label class="chk"><input type="checkbox" id="stiny" checked> Stíny</label>
+      <label class="chk"><input type="checkbox" id="stiny" checked> Stíny <kbd>H</kbd></label>
+      <label class="chk"><input type="checkbox" id="draha" checked> Dráha slunce na obloze <kbd>S</kbd></label>
     </section>
     <section>
       <h2>Nástroje</h2>
@@ -77,7 +107,7 @@ function postavPanel() {
     </section>
     <section>
       <h2>Nábytek a zahrada</h2>
-      <label class="chk"><input type="checkbox" id="upravy"> Upravovat (táhni myší, R otočit, Del smazat)</label>
+      <label class="chk"><input type="checkbox" id="upravy"> Upravovat (táhni myší, R otočit, Del smazat) <kbd>E</kbd></label>
       <div id="pridani" hidden>
         <select id="katalog">${skupiny.map((s) => `<optgroup label="${s}">${Object.entries(KATALOG).filter(([, t]) => t.skupina === s).map(([k, t]) => `<option value="${k}">${t.nazev}</option>`).join('')}</optgroup>`).join('')}</select>
         <button id="pridat">Přidat doprostřed pohledu</button>
@@ -90,7 +120,7 @@ function postavPanel() {
       <h2>Kontrola dat <span id="pocetNalezu"></span></h2>
       <ul id="nalezy"></ul>
     </section>
-    <section class="pozn">Myš: levé = otáčet, pravé = posun, kolečko = zoom, dvojklik = střed otáčení. Klik na stěnu / okno ukáže rozměry, na dveře je otevře.</section>
+    <section class="pozn">Myš: levé = otáčet, pravé (nebo Shift + levé) = posun, kolečko = zoom tam, kam míříš, dvojklik = střed otáčení. Klik na stěnu / okno ukáže rozměry, na dveře je otevře. Klávesy: <kbd>?</kbd></section>
   `
   const chk = (id: string) => $<HTMLInputElement>('#' + id)
   chk('rezim').addEventListener('change', () => {
@@ -100,7 +130,7 @@ function postavPanel() {
       chk('rez').checked = true
       v.nastavVolby({ rez: true })
     }
-    v.nastavPopisky(chk('popisky').checked)
+    oznacPodlazi()
     if (chk('podklad')?.checked) v.nastavPodklad(true)
     zapisUrl()
   })
@@ -108,7 +138,14 @@ function postavPanel() {
     v.nastavVolby({ rez: chk('rez').checked && chk('rezim').value !== 'cely' })
     zapisUrl()
   })
-  chk('popisky').addEventListener('change', () => v.nastavPopisky(chk('popisky').checked))
+  chk('popisky').addEventListener('change', () => zmenPopisky({ vse: chk('popisky').checked }))
+  p.querySelectorAll<HTMLButtonElement>('[data-popisky]').forEach((b) => b.addEventListener('click', () => prepniPopisek(b.dataset.popisky as DruhPopisku)))
+  zmenPopisky({})
+  chk('okoli').addEventListener('change', () => {
+    v.nastavVolby({ okoli: chk('okoli').checked })
+    $('#zdroj').hidden = !chk('okoli').checked
+  })
+  chk('draha').addEventListener('change', () => v.nastavDrahu(chk('draha').checked))
   chk('teren').addEventListener('change', () => v.nastavVolby({ teren: chk('teren').checked }))
   chk('mrizka').addEventListener('change', () => v.nastavMrizku(chk('mrizka').checked))
   chk('podklad')?.addEventListener('change', () => v.nastavPodklad(chk('podklad').checked, Number(chk('podkladOp').value)))
@@ -171,6 +208,137 @@ function postavPanel() {
   })
 }
 
+// ─────────────── popisky ───────────────
+type DruhPopisku = Exclude<keyof Popisky, 'vse'>
+const KLIC_POPISKU = 'model-domu:popisky'
+let popisky: Popisky = { vse: true, mistnosti: true, objekty: false, slunce: true, ...JSON.parse(localStorage.getItem(KLIC_POPISKU) ?? '{}') }
+function zmenPopisky(z: Partial<Popisky>, ulozit = true) {
+  popisky = { ...popisky, ...z }
+  if (ulozit) localStorage.setItem(KLIC_POPISKU, JSON.stringify(popisky))
+  $<HTMLInputElement>('#popisky').checked = popisky.vse
+  $('#druhyPopisku').classList.toggle('vyp', !popisky.vse)
+  document.querySelectorAll<HTMLButtonElement>('[data-popisky]').forEach((b) => b.classList.toggle('on', popisky[b.dataset.popisky as DruhPopisku]))
+  v.nastavPopisky(popisky)
+}
+/** Druh popisků přepnout; při vypnutých všech se tím popisky zapnou a zvolený druh se ukáže. */
+const prepniPopisek = (k: DruhPopisku) => zmenPopisky({ vse: true, [k]: popisky.vse ? !popisky[k] : true })
+
+// ─────────────── dolní lišta, panáček a klávesy ───────────────
+const podlaziVzestupne = () => [...dum.podlazi].sort((a, b) => a.uroven - b.uroven)
+const PANACEK = '<svg viewBox="0 0 16 20" width="15" height="19" aria-hidden="true"><g fill="#f5a524" stroke="#9a5b00" stroke-width=".8" stroke-linejoin="round"><circle cx="8" cy="3.4" r="2.6"/><path d="M4.3 7.6c0-.9.7-1.5 1.6-1.5h4.2c.9 0 1.6.6 1.6 1.5v5.2c0 .6-.5 1-1 1h-.6l-.4 5.1H6.3l-.4-5.1h-.6c-.5 0-1-.4-1-1z"/></g></svg>'
+function oznacPodlazi() {
+  document.querySelectorAll<HTMLButtonElement>('[data-podlazi]').forEach((b) => b.classList.toggle('on', b.dataset.podlazi === v.aktualniVolby.rezim))
+}
+/** Klik na ovládací prvek panelu – klávesa dělá totéž co myš, stav je na jednom místě. */
+const klikni = (id: string) => $<HTMLInputElement>('#' + id)?.click()
+function zvolPodlazi(id: string) {
+  const s = $<HTMLSelectElement>('#rezim')
+  s.value = id
+  s.dispatchEvent(new Event('change'))
+}
+function postavListu() {
+  $('#lista').innerHTML = `
+    ${podlaziVzestupne().map((p, i) => `<button data-podlazi="${p.id}" title="${p.nazev} (${i + 1})">${p.nazev}</button>`).join('')}
+    <button data-podlazi="cely" title="Celý dům (${dum.podlazi.length + 1})">Celý dům</button>
+    <span class="mezera"></span>
+    <button data-klik="meri" title="Měřit vzdálenost (M)">📏</button>
+    <button class="panacek" title="Přetáhněte panáčka kamkoli do modelu – do domu, na zahradu, na střechu nebo do krajiny (F = projít se domem)">${PANACEK}</button>
+    <button data-napoveda title="Klávesové zkratky (?)">?</button>`
+  $('#lista').querySelectorAll<HTMLButtonElement>('[data-podlazi]').forEach((b) => b.addEventListener('click', () => (v.prochazi && v.nastavChuzi(false), zvolPodlazi(b.dataset.podlazi!))))
+  $('#lista [data-klik]').addEventListener('click', () => klikni('meri'))
+  $('#lista [data-napoveda]').addEventListener('click', () => prepniNapovedu())
+  $('#lista .panacek').addEventListener('pointerdown', tahniPanacka)
+  oznacPodlazi()
+}
+function tahniPanacka(e: PointerEvent) {
+  if (e.button !== 0) return
+  e.preventDefault()
+  const x0 = e.clientX, y0 = e.clientY
+  let duch: HTMLElement | null = null
+  const pohyb = (ev: PointerEvent) => {
+    if (!duch && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return
+    if (!duch) {
+      if (v.prochazi) v.nastavChuzi(false)
+      duch = document.body.appendChild(h(`<div class="duch">${PANACEK}</div>`))
+    }
+    duch.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px)`
+    v.nahledPanacka(v.bodPanacka(ev.clientX, ev.clientY))
+  }
+  const konec = (ev: PointerEvent) => {
+    for (const [t, f] of [['pointermove', pohyb], ['pointerup', konec], ['pointercancel', konec]] as const) window.removeEventListener(t, f)
+    v.nahledPanacka(null)
+    if (!duch) return v.nastavChuzi(!v.prochazi) // klik bez tažení
+    duch.remove()
+    const b = ev.type === 'pointerup' ? v.bodPanacka(ev.clientX, ev.clientY) : null
+    if (b) v.nastavChuzi(true, b)
+  }
+  for (const [t, f] of [['pointermove', pohyb], ['pointerup', konec], ['pointercancel', konec]] as const) window.addEventListener(t, f)
+}
+const ZKRATKY: [string, [string, string][]][] = [
+  ['Pohled', [['1 2 3 …', 'Podlaží odspodu, poslední = celý dům'], ['V', '3D pohled'], ['T', 'Půdorys shora'], ['X', 'Řez stěnami'], ['Shift + N', 'Natočit na sever'], ['O', 'Skutečné okolí'], ['Tab', 'Panel']]],
+  ['Popisky', [['P', 'Všechny popisky'], ['Shift + P', 'Místnosti'], ['N', 'Objekty']]],
+  ['Slunce', [['[  ]', 'Čas −/+ 30 minut'], ['{  }', 'Datum −/+ týden'], ['H', 'Stíny'], ['S', 'Dráha slunce']]],
+  ['Procházka', [['F', 'Projít se / konec'], ['W A S D', 'Chůze (i šipky)'], ['Shift', 'Běh'], ['Option / Alt', '3× rychlejší běh'], ['Mezerník', 'Skok'], ['C', 'Přikrčit se (držet)'], ['E / klik', 'Otevřít dveře'], ['Esc', 'Uvolnit myš, podruhé konec']]],
+  ['Nástroje', [['M', 'Měření'], ['D', 'Všechny dveře'], ['E', 'Úpravy nábytku'], ['?', 'Tato nápověda']]],
+  ['Vybraný kus', [['R', 'Otočit o 90°'], ['Q  W', 'Otočit o 15°'], ['← → ↑ ↓', 'Posun 5 cm (Shift 1 cm)'], ['Del', 'Smazat']]],
+]
+function prepniNapovedu(zap = $('#zkratky').hidden) {
+  const z = $('#zkratky')
+  z.hidden = !zap
+  z.innerHTML = `<div>${ZKRATKY.map(([n, r]) => `<section><h2>${n}</h2>${r.map(([k, t]) => `<p><kbd>${k}</kbd>${t}</p>`).join('')}</section>`).join('')}</div>`
+}
+function posunCas(minuty: number, dny = 0) {
+  const c = $<HTMLInputElement>('#cas'), d = $<HTMLInputElement>('#den')
+  c.value = String((Number(c.value) + minuty + 1440) % 1440)
+  if (dny) {
+    const [r, m, dd] = d.value.split('-').map(Number), x = new Date(r, m - 1, dd + dny)
+    d.value = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+  }
+  c.dispatchEvent(new Event('input'))
+}
+window.addEventListener('keydown', (e) => {
+  if ((e.target as HTMLElement).closest('input:not([type=checkbox]):not([type=range]), select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return
+  if (!$('#zkratky').hidden && e.key === 'Escape') return prepniNapovedu(false)
+  const vChuzi = v.prochazi
+  if (vChuzi && /^(Key[WASDCE]|Arrow|Space|Shift)/.test(e.code)) return // patří chůzi
+  if (v.maVybranou && /^(Key[RQWE]|Arrow|Delete|Backspace)/.test(e.code) && e.code !== 'KeyE') return // patří vybranému kusu
+  // číslice podle fyzické klávesy – na české klávesnici jsou bez Shiftu písmena s háčky
+  const cislo = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1]
+  if (cislo && !vChuzi) {
+    const id = [...podlaziVzestupne().map((p) => p.id), 'cely'][Number(cislo) - 1]
+    if (id) return e.preventDefault(), zvolPodlazi(id)
+  }
+  const pohled = (p: Pohled) => $(`[data-pohled="${p}"]`).click()
+  const akce: Record<string, () => void> = {
+    v: () => pohled('perspektiva'), t: () => pohled('shora'), x: () => klikni('rez'), N: () => v.natocNaSever(), o: () => !$('#radekOkoli').hidden && klikni('okoli'), Tab: () => $('#panelBtn').click(),
+    p: () => zmenPopisky({ vse: !popisky.vse }), P: () => prepniPopisek('mistnosti'), n: () => prepniPopisek('objekty'),
+    '[': () => posunCas(-30), ']': () => posunCas(30), '{': () => posunCas(0, -7), '}': () => posunCas(0, 7), h: () => klikni('stiny'), s: () => klikni('draha'),
+    f: () => v.nastavChuzi(!v.prochazi), m: () => klikni('meri'), d: () => klikni('dvereVse'), e: () => klikni('upravy'), '?': () => prepniNapovedu(),
+  }
+  const f = akce[e.key] ?? (e.shiftKey ? undefined : akce[e.key.toLowerCase()])
+  if (f) {
+    e.preventDefault()
+    f()
+  }
+})
+$('#zkratky').addEventListener('click', () => prepniNapovedu(false))
+// dotykový ovladač chůze
+{
+  const j = $('#joystick'), knob = j.firstElementChild as HTMLElement
+  const nastav = (e: PointerEvent | null) => {
+    const r = j.getBoundingClientRect(), R = r.width / 2
+    let x = e ? (e.clientX - r.left - R) / R : 0, y = e ? (e.clientY - r.top - R) / R : 0
+    const l = Math.max(1, Math.hypot(x, y))
+    x /= l
+    y /= l
+    knob.style.transform = `translate(${x * R * 0.6}px, ${y * R * 0.6}px)`
+    v.joystick(x, -y)
+  }
+  j.addEventListener('pointerdown', (e) => (j.setPointerCapture(e.pointerId), nastav(e)))
+  j.addEventListener('pointermove', (e) => j.hasPointerCapture(e.pointerId) && nastav(e))
+  for (const t of ['pointerup', 'pointercancel'] as const) j.addEventListener(t, () => nastav(null))
+}
+
 function ukazVyber(p: Polozka | null) {
   const el = $('#vybrano')
   if (!el) return
@@ -224,7 +392,8 @@ function ctiUrl() {
   if (rezim) $<HTMLSelectElement>('#rezim').value = rezim
   if (u.has('rez')) $<HTMLInputElement>('#rez').checked = u.get('rez') === '1'
   if (u.has('mrizka')) $<HTMLInputElement>('#mrizka').checked = u.get('mrizka') === '1'
-  if (u.has('popisky')) $<HTMLInputElement>('#popisky').checked = u.get('popisky') === '1'
+  if (u.has('popisky')) zmenPopisky({ vse: u.get('popisky') === '1' }, false)
+  if (u.has('okoli')) $<HTMLInputElement>('#okoli').checked = u.get('okoli') === '1'
   if (u.has('podklad') && $('#podklad')) $<HTMLInputElement>('#podklad').checked = u.get('podklad') === '1'
   if (u.get('panel') === '0') document.body.classList.add('bez-panelu')
   const ch = u.get('chuze') // chuze=1 nebo chuze=x,z,smer (smer ve stupních, 0 = nahoru na výkrese)
@@ -232,7 +401,7 @@ function ctiUrl() {
     const [x, z, st] = ch.split(',').map(Number)
     v.nastavChuzi(true, ch.includes(',') ? [x, z] : undefined, st || 0)
   }, 50)
-  v.nastav({ rezim, rez: b('rez'), mrizka: b('mrizka'), popisky: b('popisky'), podklad: b('podklad'), teren: b('teren'), cas: u.get('cas') ?? undefined, pohled: (u.get('pohled') as Pohled) ?? undefined })
+  v.nastav({ rezim, rez: b('rez'), mrizka: b('mrizka'), okoli: b('okoli'), podklad: b('podklad'), teren: b('teren'), cas: u.get('cas') ?? undefined, pohled: (u.get('pohled') as Pohled) ?? undefined })
 }
 
 // ─────────────── start ───────────────
@@ -249,7 +418,10 @@ function nactiDum(d: Dum, prvni: boolean) {
   if (prvni || JSON.stringify(nabytek) !== posledniUlozeny) v.nastavNabytek(nabytek)
   if (prvni) {
     postavPanel()
+    postavListu()
     ctiUrl()
+    oznacPodlazi()
+    void v.nactiOkoli().catch((e) => console.warn('Okolí se nepodařilo načíst:', e))
   } else {
     v.nastavVolby(stareVolby)
     // panel znovu kvůli novým podlažím / názvu, volby zůstanou
@@ -257,12 +429,16 @@ function nactiDum(d: Dum, prvni: boolean) {
     postavPanel()
     $<HTMLSelectElement>('#rezim').value = rezim
     $<HTMLInputElement>('#rez').checked = stareVolby.rez
+    $<HTMLInputElement>('#okoli').checked = stareVolby.okoli
+    $('#radekOkoli').hidden = !v.maOkoli
+    postavListu()
   }
   ukazKontrolu()
   document.title = `${d.nazev} – 3D model`
 }
 nactiDum(DUM, true)
 v.nastavKompas($('#kompas'))
+$('#kompas').onclick = () => v.natocNaSever()
 $('#kompas').hidden = !dum.poloha
 
 // úprava dat v src/dum/ se projeví hned, bez ztráty pohledu
@@ -272,4 +448,3 @@ if (import.meta.hot)
   })
 
 $('#panelBtn').addEventListener('click', () => document.body.classList.toggle('bez-panelu'))
-void h

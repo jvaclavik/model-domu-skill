@@ -34,8 +34,22 @@ function ukladaniNabytku(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [ukladaniNabytku()],
-  base: './',
-  server: { host: true },
+function bezOkoli(): Plugin {
+  let dist = ''
+  return {
+    name: 'bez-okoli',
+    configResolved: (c) => void (dist = path.resolve(c.root, c.build.outDir)),
+    closeBundle: () => fs.rmSync(path.join(dist, 'okoli'), { recursive: true, force: true }),
+  }
+}
+
+/** Okolí prozrazuje, kde dům stojí – do webu jde jen na výslovné přání: npm run build:s-okolim */
+export default defineConfig(({ command, mode }) => {
+  const okoli = command === 'serve' || (mode === 's-okolim' && fs.existsSync(path.resolve(__dirname, 'public/okoli/okoli.json')))
+  return {
+    plugins: [ukladaniNabytku(), ...(command === 'build' && !okoli ? [bezOkoli()] : [])],
+    base: './',
+    server: { host: true },
+    define: { __OKOLI__: JSON.stringify(okoli) },
+  }
 })

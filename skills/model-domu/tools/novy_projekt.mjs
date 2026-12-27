@@ -6,7 +6,7 @@
 //
 // Nový projekt: zkopíruje celou šablonu (ukázkový dům, engine, nástroje, CLAUDE.md, STAV.md).
 // Existující projekt (má src/dum/dum.ts): přepíše jen engine a nástroje (src/engine, src/nabytek, src/main.ts,
-// src/styles.css, index.html, nastroje/, konfiguraci a package.json). Data domu (src/dum/), STAV.md, výkresy
+// src/globalni.d.ts, src/styles.css, index.html, nastroje/, konfiguraci a package.json). Data domu (src/dum/), STAV.md, výkresy
 // a poznámky nechá být. Původní verze změněných souborů uloží do pracovni/zaloha-<datum>/.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -15,9 +15,9 @@ import { fileURLToPath } from 'node:url'
 const SKILL = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const SABLONA = path.join(SKILL, 'template')
 const VERZE = fs.readFileSync(path.join(SKILL, 'VERZE'), 'utf8').trim()
-const VYNECHAT = new Set(['node_modules', 'dist', 'pracovni', '.DS_Store'])
+const VYNECHAT = new Set(['node_modules', 'dist', 'pracovni', 'okoli', '.DS_Store']) // okoli = public/okoli, stažená data konkrétního místa
 // soubory a složky, které patří enginu – při aktualizaci se přepíší
-const ENGINE = ['src/engine', 'src/nabytek', 'src/main.ts', 'src/styles.css', 'index.html', 'nastroje', 'vite.config.ts', 'tsconfig.json', 'package.json', 'package-lock.json', '.gitignore']
+const ENGINE = ['src/engine', 'src/nabytek', 'src/main.ts', 'src/globalni.d.ts', 'src/styles.css', 'index.html', 'nastroje', 'vite.config.ts', 'tsconfig.json', 'package.json', 'package-lock.json', '.gitignore']
 
 const [cil, ...volby] = process.argv.slice(2)
 if (!cil) {

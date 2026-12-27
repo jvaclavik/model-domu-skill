@@ -30,18 +30,52 @@ button small { color: #6e7781; }
 #nalezy li.varovani::before { content: '⚠️'; }
 #nalezy li.info::before { content: 'ℹ️'; }
 
-#stav { position: fixed; right: 10px; bottom: 10px; display: flex; gap: 10px; pointer-events: none; }
+#stav { position: fixed; right: 10px; bottom: 54px; display: flex; gap: 10px; pointer-events: none; }
 #stav span:not(:empty) { background: rgba(255, 255, 255, 0.92); border-radius: 6px; padding: 4px 9px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15); }
-#kompas { position: fixed; top: 12px; right: 12px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2); display: grid; place-items: center; color: #c0392b; font-size: 18px; }
+#kompas { cursor: pointer; position: fixed; top: 12px; right: 12px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2); display: grid; place-items: center; color: #c0392b; font-size: 18px; }
 #kompas span { position: absolute; top: 1px; font-size: 10px; font-weight: 700; }
-#napoveda-chuze { position: fixed; bottom: 50px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.7); color: #fff; padding: 6px 12px; border-radius: 6px; }
+#napoveda-chuze { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 420px); background: rgba(0, 0, 0, 0.7); color: #fff; padding: 6px 12px; border-radius: 6px; }
 
 .popisek { text-align: center; color: #1f2328; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; font-size: 12px; line-height: 1.2; }
 .popisek b { display: block; }
 .popisek span { font-size: 11px; color: #444; }
 .stitek-mrizky { color: #c0392b; font-size: 11px; font-weight: 600; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
 .stitek-mereni { background: #e74c3c; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+[hidden] { display: none !important; }
+kbd { font: 600 10px/1.5 ui-monospace, monospace; background: #f0f2f4; border: 1px solid #d5dade; border-radius: 4px; padding: 0 4px; color: #57606a; white-space: nowrap; }
+#panel h2 label.chk { margin: 0; cursor: pointer; }
+.chipy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.chipy.vyp { opacity: 0.45; }
+.chipy button { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; font-size: 11px; color: #6e7781; }
+.chipy button i { font-style: normal; font-size: 15px; filter: grayscale(1); opacity: 0.6; }
+.chipy button.on { background: #fff; color: #1f2328; border-color: #0969da; font-weight: 600; }
+.chipy button.on i { filter: none; opacity: 1; }
+#lista { position: fixed; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 3px; padding: 4px; background: rgba(255, 255, 255, 0.94); border-radius: 10px; box-shadow: 0 1px 8px rgba(0, 0, 0, 0.2); }
+#lista button { border-color: transparent; background: transparent; min-width: 32px; height: 30px; display: grid; place-items: center; }
+#lista button:hover { background: #eaeef2; }
+#lista button.on { background: #0969da; color: #fff; }
+#lista .panacek { cursor: grab; touch-action: none; }
+#lista .panacek.on { background: #ffe9c2; }
+#lista .mezera { width: 1px; height: 20px; background: #d5dade; margin: 0 3px; }
+.duch { position: fixed; left: -11px; top: -34px; z-index: 20; pointer-events: none; }
+.duch svg { width: 24px; height: 30px; }
+#zamerovac { position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 3px rgba(0, 0, 0, 0.7); pointer-events: none; opacity: 0.7; }
+#zamerovac.akce { background: #f5a524; opacity: 1; }
+#zamerovac.akce::after { content: attr(data-text); position: absolute; top: 16px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: rgba(0, 0, 0, 0.7); color: #fff; padding: 2px 8px; border-radius: 5px; font-size: 12px; }
+#joystick { position: fixed; left: 24px; bottom: 70px; width: 110px; height: 110px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); border: 2px solid rgba(255, 255, 255, 0.7); touch-action: none; display: grid; place-items: center; }
+#joystick i { width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); }
+#zkratky { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.35); display: grid; place-items: center; }
+#zkratky > div { background: #fff; border-radius: 12px; padding: 16px 20px; max-width: min(860px, 94vw); max-height: 90vh; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; }
+#zkratky h2 { font-size: 12px; color: #57606a; margin: 0 0 4px; }
+#zkratky p { margin: 3px 0; display: flex; gap: 8px; align-items: baseline; }
+#zdroj { position: fixed; bottom: 2px; left: 310px; font-size: 10px; color: #333; text-shadow: 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
+body.bez-panelu #zdroj { left: 10px; }
+.stitek-slunce { background: rgba(255, 255, 255, 0.92); border-radius: 8px; padding: 3px 9px; font-size: 12px; text-align: center; border-bottom: 3px solid #ff9a3c; }
+.stitek-slunce span { display: block; font-size: 10.5px; color: #8a6a3a; }
+.popisek-objektu { background: rgba(34, 48, 42, 0.85); color: #fff; border-radius: 4px; padding: 1px 6px; font-size: 11px; white-space: nowrap; }
 @media (max-width: 700px) {
+  #lista [data-podlazi] { padding: 4px 6px; }
+  #napoveda-chuze { display: none; }
   #panel { top: auto; height: 45%; width: auto; right: 10px; }
   #panelBtn { left: auto; right: 70px; }
 }

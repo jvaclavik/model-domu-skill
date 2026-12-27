@@ -3,7 +3,7 @@
 import type { Dum } from './typy'
 import { naBody, plocha, uvnitr, vzdalenostOdHranice } from './geometrie'
 import { naSvet, pripravSteny } from './steny'
-import { funkceTerenu } from './stavba'
+import { funkceTerenu } from './teren'
 
 export interface Nalez {
   uroven: 'chyba' | 'varovani' | 'info'
@@ -21,6 +21,11 @@ export function zkontroluj(d: Dum, katalog?: Record<string, { nazev: string }>):
   const info = (text: string) => out.push({ uroven: 'info', text })
   const P = new Map(d.podlazi.map((p) => [p.id, p]))
   if (P.size !== d.podlazi.length) chyba('Dvě podlaží mají stejné id.')
+
+  for (const s of d.okoli?.stavby ?? []) {
+    if (s.obrys.length < 3) chyba(`Stavba v okolí ${s.popis ?? ''}: obrys potřebuje aspoň 3 body.`)
+    if (!(s.vyska > 0) || s.vyska > 200) chyba(`Stavba v okolí ${s.popis ?? ''}: výška ${s.vyska} m není v pořádku (metry nad patou).`)
+  }
 
   // ── stěny a otvory ──
   for (const s of d.steny) {

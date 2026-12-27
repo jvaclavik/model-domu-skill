@@ -36,6 +36,8 @@ export interface Dum {
   ploty?: Plot[]
   /** Jednoduché kvádry pro všechno ostatní: sloupy, pergola, komín, markýza, sousední dům… */
   kvadry?: Kvadr[]
+  /** Skutečné okolí z dat ČÚZK (vygeneruje `npm run okoli`) – tady jen ruční doplňky. */
+  okoli?: Okoli
   nabytek?: Polozka[]
   /** Výkresy jako podklad pod modelem (ověření polohy stěn v pohledu shora). Jen při vývoji – na web se nedávají. */
   podklady?: Podklad[]
@@ -243,6 +245,29 @@ export interface Kvadr {
   material: Material
   /** Ke kterému podlaží patří (skrývání pater), nebo 'strecha' / 'venku' (výchozí). */
   skupina?: string
+  popis?: string
+}
+
+export interface Okoli {
+  /** Ručně vymodelované stavby v okolí: výrazná budova, kterou katastr nemá nebo má špatně. Nahradí stavby z katastru, které v ní leží. */
+  stavby?: StavbaOkoli[]
+  /** Obrysy, ve kterých se stavby z katastru nemají kreslit (zbořený dům, chyba v datech). */
+  vynechat?: Bod[][]
+}
+/** Jeden kvádr / křídlo budovy v okolí; složitější budova = víc kusů. */
+export interface StavbaOkoli {
+  obrys: Bod[]
+  /** Výška okapu (u ploché střechy horní hrany) nad patou (m). */
+  vyska: number
+  /** Pata (absolutní y modelu); výchozí terén uprostřed obrysu. Níž se zdi samy protáhnou až pod terén. */
+  pata?: number
+  /** Výchozí 'plocha'. Hřeben sedlové střechy vede podél nejdelší strany. */
+  strecha?: 'plocha' | 'sedlova' | 'valbova'
+  sklon?: number // stupně, výchozí 35
+  barva?: string // fasáda
+  barvaStrechy?: string
+  /** Řady oken: počet podlaží, rozteč a rozměr oken (m), parapet nad podlahou. Bez `okna` je stavba bez oken. */
+  okna?: { podlazi: number; vyskaPodlazi?: number; roztec?: number; sirka?: number; vyska?: number; parapet?: number }
   popis?: string
 }
 

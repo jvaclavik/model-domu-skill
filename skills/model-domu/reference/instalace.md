@@ -33,6 +33,7 @@ git init && git add -A && git commit -m "Založení modelu domu"
 - `npm install` hlásí chybu sítě / certifikátu → firemní síť nebo proxy; zkusit jinou síť.
 - Vývojový server hlásí `EPERM` / `listen` → v Claude Code zapnutý sandbox nesmí otevřít port. Uživateli poraď
   povolit v nastavení `sandbox.network.allowLocalBinding: true` (projeví se hned), nebo server spustí sám v terminálu.
+- `npm run okoli` hlásí `fetch failed` → chybí síť nebo ji blokuje sandbox; povol adresu `ags.cuzk.cz`.
 - `npm run snimek` nenajde Chrome → nastav `CHROME=/cesta/k/prohlížeči`; na Linuxu bez grafiky jde Chromium.
 - Port 5173 obsazený → Vite vezme další (5174…) a napíše ho; použij `--adresa` u `npm run snimek`.
 - Prázdná stránka → otevři konzoli prohlížeče (F12) nebo `npm run typecheck`; chyba bývá v `dum.ts` (čárka, závorka).

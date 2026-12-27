@@ -3,9 +3,9 @@ name: model-domu
 description: >-
   Průvodce stavbou interaktivního 3D modelu vlastního domu z výkresů (PDF půdorysy, řezy, pohledy, situace),
   ručního náčrtu, fotek nebo jen představy, pro lidi, kteří neprogramují. Model běží v prohlížeči: patra, řez, procházka domem, slunce a stíny podle data,
-  měření, nábytek a zahrada, výkres jako podklad pod modelem; dá se zveřejnit jako web. Použij, když chce uživatel
+  měření, nábytek a zahrada, skutečné okolí a krajina z dat ČÚZK, výkres jako podklad pod modelem; dá se zveřejnit jako web. Použij, když chce uživatel
   vymodelovat dům, byt, chatu nebo novostavbu podle projektu, pokračovat v rozpracovaném modelu domu, upravit
-  stěny/okna/střechu/nábytek v modelu nebo model zveřejnit. Spouštěcí fráze: „3D model domu“, „model domu
+  stěny/okna/střechu/nábytek v modelu přidat okolní domy, terén a krajinu, nebo model zveřejnit. Spouštěcí fráze: „3D model domu“, „model domu
   z výkresů“, „vymodeluj mi dům“, „projekt domu ve 3D“, „chci si projít dům“.
 ---
 
@@ -19,7 +19,7 @@ znalost domu („tady je ve skutečnosti jinak“), rozhoduje nejasnosti a schva
 Obsahuje `template/` (šablona projektu s enginem a ukázkovým domem), `tools/novy_projekt.mjs` a `reference/`
 (čti, až je potřebuješ): `instalace.md` (příprava počítače), `vykresy.md` (jak číst české stavební výkresy),
 `data.md` (formát dat domu – **přečti před psaním `dum.ts`**), `prohlizec.md` (funkce prohlížeče, URL, rozšíření
-enginu, katalog nábytku), `zverejneni.md` (web, soukromí).
+enginu, katalog nábytku), `okoli.md` (skutečné okolí, přesný sever, výrazné budovy), `zverejneni.md` (web, soukromí).
 
 ## Jak mluvit s uživatelem
 - **Česky, stručně, lidsky.** Bez programátorského žargonu: ne „commitnu“, „typecheck“, „HMR“, ale „uložím“,
@@ -99,9 +99,11 @@ ukaž mezivýsledek. Ukázkový dům v šabloně je vzor zápisu – přepisuj h
 6. **Stropy, schodiště, zábradlí**: otvor ve stropu nad schody (`otvoryVPodlaze`), ramena ze zápisu „16 × 172/280“.
 7. **Střecha**: plochá (atika), sedlová/valbová/pultová (sklon, okap, přesahy) – z řezu a pohledů; ověř hřeben.
    Složitější tvar = víc střech nebo `desky`/`kvadry`; vikýře a nestandard viz `reference/prohlizec.md` → rozšíření.
-8. **Okolí**: terén (výškové body ze situace), pozemek, plochy (terasa, chodník, příjezd), ploty, kvádry (komín,
-   pergola, sousední dům), `poloha` + `azimutSeveru` ze šipky severu (pro stíny).
-9. **Nábytek a zahrada**: buď uživatel sám v prohlížeči (panel „Nábytek a zahrada“ → uloží do `src/dum/nabytek.json`),
+8. **Pozemek**: terén (výškové body ze situace), pozemek, plochy (terasa, chodník, příjezd), ploty, kvádry (komín,
+   pergola), `poloha` + `azimutSeveru` ze šipky severu (pro stíny).
+9. **Skutečné okolí** (domy v Česku): `npm run okoli` přidá sousedy, stromy, město a krajinu a podle katastru
+   zpřesní sever. Nabídni to, jakmile sedí obvod; postup v `reference/okoli.md`. Sever oprav i tehdy, když okolí nechce.
+10. **Nábytek a zahrada**: buď uživatel sám v prohlížeči (panel „Nábytek a zahrada“ → uloží do `src/dum/nabytek.json`),
    nebo ty podle výkresu (zařizovací předměty, kuchyň, sanita) – katalog v `reference/prohlizec.md`.
 - Co výkres neříká (barvy fasády, podlahy, střešní krytina), se zeptej, nebo zvol rozumně a řekni to.
 - Rozpory mezi výkresy (půdorys vs. řez) a „postaveno jinak“ zapisuj do `STAV.md` → Rozhodnutí.
@@ -122,7 +124,8 @@ ukaž mezivýsledek. Ukázkový dům v šabloně je vzor zápisu – přepisuj h
 
 ## Fáze 4 – Zveřejnění (jen když chce)
 Postup a soukromí: `reference/zverejneni.md`. `npm run build` → složka `dist/` je hotový statický web (Cloudflare
-Pages, Netlify, GitHub Pages…). **Výkresy se do webu nedávají** (složka `vykresy/` se nekopíruje). Upozorni,
+Pages, Netlify, GitHub Pages…). **Výkresy se do webu nedávají** (složka `vykresy/` se nekopíruje) a **okolí také ne** (prozrazuje polohu domu; jen na
+výslovné přání `npm run build:s-okolim`). Upozorni,
 že web s modelem domu ukazuje dispozici – nedávat adresu, jména, fotky dětí; zvážit heslo nebo neveřejný odkaz.
 Než něco nahraješ ven, ukaž přesně co a kam a počkej na „ano“.
 
@@ -132,7 +135,8 @@ Aktualizuj `STAV.md` (Hotovo/Rozpracováno/Rozhodnutí, datum), ulož do gitu se
 
 ## Pro správce skillu
 - Engine a šablona: `template/` (Vite + TypeScript + three.js). Data → model: `src/engine/stavba.ts`; stěny a otvory
-  `steny.ts`; prohlížeč `viewer.ts`; kontrola `kontrola.ts`; nábytek `src/nabytek/`.
+  `steny.ts`; prohlížeč `viewer.ts`, kamera z výšky `vyska.ts`, procházka `chuze.ts`; okolí `nastroje/okoli.ts` + `cuzk.ts` (data) a
+  `src/engine/okoli.ts` (kreslení); kontrola `kontrola.ts`; nábytek `src/nabytek/`.
 - Kontrola typů v šabloně: `npm install && npm run typecheck && npm run kontrola` (ukázkový dům musí mít 0 chyb, 0 varování).
-- Při změně šablony zvyš `VERZE` (a `version` v `.claude-plugin/plugin.json`), zapiš `CHANGELOG.md`;
+- Při změně šablony zvyš `VERZE` (a `version` v `.claude-plugin/plugin.json` i `template/package.json`), zapiš `CHANGELOG.md`;
   projekty se pak nabídnou k aktualizaci.

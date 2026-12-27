@@ -21,6 +21,7 @@ Výšky z řezu: ±0,000 = … m n. m.; 1. NP …; 2. NP …; okap …; hřeben 
 - [ ] Stropy, schodiště
 - [ ] Střecha
 - [ ] Terén, pozemek, ploty, plochy
+- [ ] Skutečné okolí a přesný sever (`npm run okoli`)
 - [ ] Nábytek a zahrada
 - [ ] Zveřejnění
 

@@ -17,7 +17,7 @@ rozměrů. Programovat nemusíte. Claude se ptá, staví a ukazuje, vy jen řík
 
 ### 🚶 Projdete se domem
 Zmáčknete **Projít se** a jste uvnitř: chodíte klávesami, rozhlížíte se myší, vyjdete schody do patra.
-Zdi vás nepustí skrz, dveře otevřete kliknutím. Zjistíte, jestli je chodba opravdu tak úzká, jak vypadá na papíře,
+Zdi vás nepustí skrz, dveře otevřete kliknutím. Panáčka můžete přetáhnout kamkoli, třeba i na střechu. Zjistíte, jestli je chodba opravdu tak úzká, jak vypadá na papíře,
 a co uvidíte z kuchyně, když se otočíte k oknu.
 
 ![Procházka domem – pohled z obýváku do kuchyně a na terasu](docs/ukazka-prochazka.png)
@@ -57,6 +57,15 @@ odpoledne ve stínu? Kdy zapadá slunce za sousedův strom? Svítí v zimě do o
 ### 🌳 Dům i se zahradou
 Terén podle výškových bodů, hranice pozemku, ploty, terasa, chodníky, příjezd, stromy a záhony.
 Uvidíte dům tak, jak bude stát na pozemku.
+
+### 🏘️ Uvidíte i sousedy, město a kopce
+U domů v Česku Claude stáhne veřejná data zeměměřického úřadu a postaví kolem domu **skutečné okolí až do 14 km**:
+domy se střechami, stromy, rybníky, krajinu. Zjistíte, co uvidíte z okna ložnice a jestli vám soused stíní na terasu.
+Můžete vyletět nad město, nebo panáčka přetáhnout na protější kopec a podívat se na svůj dům odtud.
+
+![Ukázkový dům zasazený do skutečného města](docs/ukazka-okoli.jpg)
+
+<sub>Vymyšlený ukázkový dům zasazený do Telče. Okolí: © ČÚZK, CC BY 4.0.</sub>
 
 ### 🌐 Ukážete ho ostatním
 Hotový model se dá jedním příkazem zabalit do **webové stránky**, kterou pošlete rodině, stavbyvedoucímu
@@ -116,6 +125,8 @@ To je všechno. Model si pak kdykoli otevřete i bez Clauda: v terminálu ve slo
 - Výkresy, fotky i model zůstávají **na vašem počítači**. Claude je čte jen kvůli stavbě modelu.
 - Na web jde jen to, co výslovně schválíte. Výkresy, adresa ani jména se do webu nedávají.
   Podrobnosti jsou v [reference/zverejneni.md](skills/model-domu/reference/zverejneni.md).
+- Skutečné okolí prozrazuje, kde dům stojí. Na web se proto dostane, jen když si o to výslovně řeknete.
+  Při jeho stahování dostane server ČÚZK jen výřez mapy, žádné jméno ani adresu.
 
 ## 🤓 Pro zvídavé
 Model je obyčejná webová aplikace (Vite, TypeScript a three.js). Celý dům je popsaný v jednom čitelném souboru

@@ -105,6 +105,7 @@ poloha: { lat: 49.8, lon: 15.5, azimutSeveru: 0 }
 - Terén: výškové body ze situace (y vůči ±0,000); mezi nimi se dopočítá; pod domem se srovná. Bez bodů `vyska: -0.3`.
 - `kvadry` – cokoli hranatého: komín, sloupy, pergola, markýza, kontejner, sousední dům (`skupina: 'venku'`).
   `od`/`do` jsou protější rohy `[x, y, z]` – pozor, **y uprostřed**.
+- `okoli` – ruční doplňky ke skutečnému okolí (`stavby`, `vynechat`); samotné okolí vytvoří `npm run okoli`, viz `okoli.md`.
 - `azimutSeveru`: o kolik stupňů je „nahoru na výkrese“ otočeno od severu po směru hodin (šipka severu ukazuje
   doleva nahoru o 30° → nahoru je 30° východně od severu → `30`). Ověř stíny: v poledne míří k severu.
 

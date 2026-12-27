@@ -3,19 +3,41 @@
 Spuštění: `npm run nahled` (otevře prohlížeč) nebo `npm run dev` (jen server). Po uložení `src/dum/dum.ts`
 se model sám přestaví (kamera zůstane). Panel vlevo nahoře (☰) má sekce:
 
-- **Zobrazení**: celý dům / jedno podlaží, **řez** ve výšce 1,2 m (jako půdorys), popisky místností, terén,
-  mřížka se souřadnicemi, podklad (PDF výkres pod podlažím) a jeho průhlednost.
-- **Pohled**: 3D (otáčení levým tlačítkem, posun pravým, zoom kolečkem, dvojklik = přiblížit na bod),
+- **Zobrazení**: celý dům / jedno podlaží, **řez** ve výšce 1,2 m (jako půdorys), terén, **skutečné okolí a krajina**
+  (když je vytvořené, viz `okoli.md`), mřížka se souřadnicemi, podklad (PDF výkres pod podlažím) a jeho průhlednost.
+- **Popisky**: hlavní vypínač (P) skryje všechno najednou, pod ním druhy: místnosti, objekty (názvy nábytku), slunce
+  (štítky východu, poledne a západu).
+- **Pohled**: 3D (otáčení levým tlačítkem, posun pravým, zoom kolečkem k místu pod myší, dvojklik = přiblížit na bod),
   shora, fasády (horní/dolní/levá/pravá strana výkresu – popisek ukáže i světovou stranu podle `azimutSeveru`).
-- **Slunce a stíny**: den v roce a čas → poloha slunce podle `poloha`; východ/západ; stíny zap/vyp. Kompas.
-- **Nástroje**: 🚶 procházka (W/S/A/D nebo šipky, Shift rychleji, táhnutí myší = rozhlížení, Esc konec; stěny
-  nepustí, schody vyjde), otevřít/zavřít všechny dveře (klik na dveře = jedny), **měření** (klikat body, Esc smaže),
+  S okolím jde odletět až 8 km daleko; z výšky se posouvá jako mapa. Klik na kompas = natočit na sever.
+- **Slunce a stíny**: den v roce a čas → poloha slunce podle `poloha`; východ/západ; stíny a dráha slunce zap/vyp.
+- **Nástroje**: 🚶 procházka, otevřít/zavřít všechny dveře (klik na dveře = jedny), **měření** (klikat body, Esc smaže),
   uložit obrázek (PNG).
+- **Panáček** v liště vpravo dole: přetáhnout kamkoli (pokoj, střecha, zahrada, sousedova ulice, kopec) = začít procházku tam.
+- **Procházka**: W/S/A/D nebo šipky, Shift běh, Option/Alt třikrát rychlejší běh, mezerník skok, C přikrčit, E nebo klik dveře,
+  klik zachytí myš k rozhlížení (jinak tažením), Esc uvolní myš a podruhé končí. Stěny nepustí, schody vyjde.
+  Na dotykovém displeji je vlevo dole joystick.
 - **Nábytek a zahrada**: režim úprav → klik vybere kus, táhnutí posune, šipky posun po 5 cm (Shift 1 cm),
-  R otočí o 90°, Q/E o 15°, Delete smaže; přidat z katalogu (položí se do středu pohledu). Ukládá se samo
+  R otočí o 90°, Q/W o 15°, Delete smaže; přidat z katalogu (položí se do středu pohledu). Ukládá se samo
   do `src/dum/nabytek.json` (jen při `npm run dev`; na zveřejněném webu do prohlížeče návštěvníka a jde stáhnout).
 - **Kontrola dat**: stejné nálezy jako `npm run kontrola`.
 - Klik na cokoli ukáže ve stavovém řádku, co to je (stěna + id, místnost + plocha, okno + rozměr).
+
+## Klávesy (v prohlížeči nápověda: ?)
+| Klávesa | Co dělá |
+|---|---|
+| 1 2 3 … | podlaží odspodu, poslední = celý dům |
+| V, T | 3D pohled, půdorys shora |
+| X | řez stěnami |
+| Shift+N | natočit na sever |
+| O | skutečné okolí |
+| Tab | panel |
+| P, Shift+P, N | všechny popisky, místnosti, objekty |
+| [ ], { } | čas ∓ 30 minut, datum ∓ týden |
+| H, S | stíny, dráha slunce |
+| F | projít se / konec |
+| M, D, E | měření, všechny dveře, úpravy nábytku |
+Vybraný kus nábytku: R 90°, Q/W 15°, šipky 5 cm (Shift 1 cm), Delete.
 
 ## Parametry adresy (sdílení pohledu, snímky)
 | Parametr | Hodnoty |
@@ -23,7 +45,7 @@ se model sám přestaví (kamera zůstane). Panel vlevo nahoře (☰) má sekce:
 | `pohled` | `perspektiva`, `shora`, `horni`, `dolni`, `leva`, `prava` (fasády podle strany výkresu) |
 | `podlazi` | id podlaží (`1NP`…), `cely` = celý dům |
 | `rez` | `1` / `0` – řez 1,2 m nad podlahou |
-| `mrizka`, `popisky`, `teren`, `podklad` | `1` / `0` |
+| `mrizka`, `popisky`, `teren`, `podklad`, `okoli` | `1` / `0` |
 | `cas` | `2026-06-21T15:00` – datum a čas pro slunce |
 | `chuze` | `1` (střed největší místnosti) nebo `x,z,smer` (smer ve stupních, 0 = nahoru po výkrese, 90 = doprava) |
 | `panel` | `0` = bez panelu (čistý obrázek) |
@@ -59,10 +81,11 @@ střed dole v [0, 0, 0], „předek“ ve směru +z).
 ## Rozšíření enginu (když data nestačí)
 - Engine je v `src/engine/`: `stavba.ts` (data → skupiny modelu), `steny.ts` (stěny, rohy, otvory, výplně),
   `geometrie.ts` (pomocné tvary: `kvadr`, `hranol` – vytažený půdorys, `deskaVRovine` – deska libovolnou
-  rovinou, `orizni`), `materialy.ts`, `viewer.ts` (prohlížeč), `kontrola.ts`.
+  rovinou, `orizni`), `materialy.ts`, `teren.ts` (výška terénu), `okoli.ts` (sousedé, stromy, krajina), `vyska.ts` (zoom a posun z dálky),
+  `chuze.ts` (procházka a kolize), `viewer.ts` (prohlížeč), `kontrola.ts`.
 - Nový druh prvku: přidej pole do `typy.ts` (s komentářem), stavbu do `stavba.ts` do správné skupiny
   (`sk(podlazi)`, `'strecha'`, `'venku'` – kvůli skrývání pater), objektu dej `userData.info` (popis při kliknutí)
-  a stíny (`nastavStin`). Pak `npm run typecheck`.
+  a stíny (`nastavStin`). Čím má chodec projít, tomu dej `userData.pruchozi = true`. Pak `npm run typecheck`.
 - Pro jednorázovou věc (vikýř, oblouk, točité schody) je často jednodušší funkce přímo v `src/dum/` vracející
   `kvadry`/`desky`/`strechy` – engine zůstane netknutý a aktualizace skillu ho nepřepíše.
 - Každou změnu enginu zapiš do `poznamky_pro_skill.md` v projektu (co, proč, který soubor) – při aktualizaci

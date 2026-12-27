@@ -3,3 +3,5 @@ dist/
 pracovni/
 .DS_Store
 *.log
+# okolí prozrazuje polohu domu; znovu ho vytvoří npm run okoli
+public/okoli/

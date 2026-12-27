@@ -6,6 +6,8 @@ import type { Bod, Dum, Podlazi, Strecha, StrechaSikma, Smer } from './typy'
 import { mat, nastavBarvy, uvSvet } from './materialy'
 import { deskaVRovine, hranol, kvadr, naBody, nastavStin, plocha, plochaSeZnamenkem, teziste, tyc, uvnitr } from './geometrie'
 import { postavStenu, pripravSteny } from './steny'
+import { terenSOkolim } from './teren'
+import type { Okoli } from './okoli'
 
 export const VYSKA_REZU = 1.2
 
@@ -15,6 +17,8 @@ export interface Volby {
   /** seříznout stěny zobrazeného podlaží (pohled do půdorysu) */
   rez: boolean
   teren: boolean
+  /** skutečné okolí z dat ČÚZK (když ho projekt má) */
+  okoli: boolean
 }
 
 export interface Popisek {
@@ -32,26 +36,6 @@ export interface Model {
   obalka: THREE.Box3
 }
 
-/** Funkce výšky terénu: bez bodů rovina, s body vážený průměr (IDW). */
-export function funkceTerenu(d: Dum): (x: number, z: number) => number {
-  const t = d.teren ?? {}
-  const zaklad = t.vyska ?? -0.3
-  const body = t.body ?? []
-  if (body.length === 0) return () => zaklad
-  if (body.length === 1) return () => body[0][2]
-  return (x, z) => {
-    let s = 0, w = 0
-    for (const [bx, bz, by] of body) {
-      const d2 = (bx - x) ** 2 + (bz - z) ** 2
-      if (d2 < 1e-6) return by
-      const v = 1 / d2
-      s += by * v
-      w += v
-    }
-    return s / w
-  }
-}
-
 /** Střed podlaží v půdorysu (pro určení vnější strany stěn). */
 function stredyPodlazi(d: Dum): Map<string, Bod> {
   const m = new Map<string, Bod>()
@@ -65,7 +49,7 @@ function stredyPodlazi(d: Dum): Map<string, Bod> {
   return m
 }
 
-export function postavModel(d: Dum, v: Volby): Model {
+export function postavModel(d: Dum, v: Volby, okoli: Okoli | null = null): Model {
   nastavBarvy(d.barvy)
   const skupiny = new Map<string, THREE.Group>()
   const sk = (id: string) => {
@@ -78,7 +62,7 @@ export function postavModel(d: Dum, v: Volby): Model {
     return g
   }
   const popisky: Popisek[] = []
-  const terenY = funkceTerenu(d)
+  const terenY = terenSOkolim(d, okoli?.vyska ?? null)
   const P = new Map(d.podlazi.map((p) => [p.id, p]))
   const zobrazene = v.rezim === 'cely' ? null : P.get(v.rezim) ?? null
   /** horní hranice kreslení pro podlaží (řez) */
@@ -205,7 +189,7 @@ export function postavModel(d: Dum, v: Volby): Model {
   }
 
   // ── terén, pozemek, plochy, ploty, kvádry ──
-  if (v.teren) postavTeren(d, terenY, sk('venku'))
+  if (v.teren) postavTeren(d, terenY, sk('venku'), okoli)
   for (const pl of d.plochy ?? []) {
     const body = naBody(pl.obrys)
     const material = mat(pl.material)
@@ -348,18 +332,36 @@ function sikmaStrecha(s: StrechaSikma, g: THREE.Group, tl: number) {
 }
 
 // ─────────────────────────── terén a ploty ───────────────────────────
-function postavTeren(d: Dum, terenY: (x: number, z: number) => number, g: THREE.Group) {
+/** Osa sítě terénu: u domu po 0,5 m, dál od něj čím dál řidší. */
+function osaSite(od: number, do_: number, a: number, b: number) {
+  const o = [od]
+  for (let x = od; x < do_ - 1e-6; ) {
+    const d = Math.max(0, a - x, x - b)
+    x = Math.min(do_, x + Math.min(4, 0.5 + Math.max(0, d - 2) * 0.12))
+    o.push(x)
+  }
+  return o
+}
+function sitTerenu(xs: number[], zs: number[]) {
+  const pos: number[] = [], idx: number[] = [], n = xs.length
+  for (const z of zs) for (const x of xs) pos.push(x, 0, z)
+  for (let j = 1; j < zs.length; j++) for (let i = 1; i < n; i++) idx.push((j - 1) * n + i - 1, j * n + i - 1, (j - 1) * n + i, (j - 1) * n + i, j * n + i - 1, j * n + i)
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  geo.setIndex(idx)
+  return geo
+}
+
+function postavTeren(d: Dum, terenY: (x: number, z: number) => number, g: THREE.Group, okoli: Okoli | null) {
   const okraj = d.teren?.okraj ?? 25
   const b = new THREE.Box3()
   for (const s of d.steny) for (const [x, z] of [s.od, s.do]) b.expandByPoint(new THREE.Vector3(x, 0, z))
   for (const [x, z] of d.teren?.pozemek ?? []) b.expandByPoint(new THREE.Vector3(x, 0, z))
   if (b.isEmpty()) b.set(new THREE.Vector3(-5, 0, -5), new THREE.Vector3(5, 0, 5))
-  const x0 = b.min.x - okraj, x1 = b.max.x + okraj, z0 = b.min.z - okraj, z1 = b.max.z + okraj
-  const KROK = 0.5
-  const nx = Math.ceil((x1 - x0) / KROK), nz = Math.ceil((z1 - z0) / KROK)
-  const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz)
-  geo.rotateX(-Math.PI / 2)
-  geo.translate((x0 + x1) / 2, 0, (z0 + z1) / 2)
+  const [x0, x1, z0, z1] = okoli
+    ? [okoli.stred[0] - okoli.pul0, okoli.stred[0] + okoli.pul0, okoli.stred[1] - okoli.pul0, okoli.stred[1] + okoli.pul0]
+    : [b.min.x - okraj, b.max.x + okraj, b.min.z - okraj, b.max.z + okraj]
+  const geo = sitTerenu(osaSite(x0, x1, b.min.x, b.max.x), osaSite(z0, z1, b.min.z, b.max.z))
   // pod domem terén stáhneme pod nejnižší podlahu, ať neprorůstá do místností
   const nejnizsi = [...d.podlazi].sort((a, c) => a.uroven - c.uroven)[0]
   const pudorysy = d.podlazi.filter((p) => p.obrys && p.obrys.length >= 3).map((p) => ({ o: p.obrys!, y: p.uroven }))
@@ -371,8 +373,13 @@ function postavTeren(d: Dum, terenY: (x: number, z: number) => number, g: THREE.
     pos.setY(i, y)
   }
   geo.computeVertexNormals()
-  uvSvet(geo)
-  const m = new THREE.Mesh(geo, mat('teren'))
+  if (okoli) {
+    // ortofoto kolem domu
+    const uv: number[] = []
+    for (let i = 0; i < pos.count; i++) uv.push((pos.getX(i) - x0) / (x1 - x0), 1 - (pos.getZ(i) - z0) / (z1 - z0))
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  } else uvSvet(geo)
+  const m = new THREE.Mesh(geo, okoli ? new THREE.MeshStandardMaterial({ map: okoli.textura, roughness: 0.95 }) : mat('teren'))
   m.receiveShadow = true
   m.userData.teren = true
   g.add(info(m, 'Terén'))
