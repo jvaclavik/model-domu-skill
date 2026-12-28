@@ -37,9 +37,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .prohlidka { position: relative; background: var(--obloha); }
 .scena { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 /* scéna je širší než okno, takže dům stojí vpravo od karet */
-.scena img, .scena iframe { position: absolute; top: 0; left: 0; width: 134%; height: 100%; border: 0; object-fit: cover; }
+.scena img, .scena iframe, #minule { position: absolute; top: 0; left: 0; width: 134%; height: 100%; border: 0; object-fit: cover; }
 .scena iframe { opacity: 0; transition: opacity 0.22s ease; pointer-events: none; }
 .scena iframe.videt { opacity: 1; }
+/* předchozí pohled, který se rozplyne do nového */
+#minule { opacity: 0; transition: opacity 0.35s ease; pointer-events: none; }
+#minule.drzi { opacity: 1; transition: none; }
 .krok { position: relative; display: flex; align-items: center; min-height: 125vh; padding: 0 var(--okraj); pointer-events: none; }
 .krok:first-of-type { min-height: 100vh; min-height: 100svh; margin-top: -100vh; margin-top: -100svh; }
 /* další karta vykukuje zespodu, aby bylo vidět, že stránka pokračuje */
@@ -68,7 +71,7 @@ blockquote { margin: 0; padding: 0; font-size: 1.2rem; font-weight: 550; line-he
 
 /* návštěvník převzal ovládání modelu */
 .hraje .scena { position: fixed; inset: 0; height: auto; z-index: 20; }
-.hraje .scena img { display: none; }
+.hraje .scena img, .hraje #minule { display: none; }
 .hraje .scena iframe { width: 100%; pointer-events: auto; }
 .hraje .krok { visibility: hidden; }
 #zpet { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); }
@@ -102,7 +105,7 @@ footer { padding: 2.2rem var(--okraj) 2.6rem; display: grid; gap: 0.3rem; font-s
 
 @media (max-width: 820px) {
   /* na telefonu je dům nahoře a karty zespodu */
-  .scena img, .scena iframe { width: 100%; height: 62%; }
+  .scena img, .scena iframe, #minule { width: 100%; height: 62%; }
   .hraje .scena iframe { height: 100%; }
   .scena { background: linear-gradient(var(--obloha) 55%, #8fa35c 62%); }
   .krok { align-items: flex-end; padding: 0 12px 12px; min-height: 130vh; }

@@ -67,21 +67,25 @@ function slunce() {
   $('#slunce').textContent = v > 0 ? `Slunce je ${v}° nad obzorem.` : 'Slunce je pod obzorem.'
 }
 
-let casovac
-/** Přepne model na pohled aktuální karty; střih schová krátké prolnutí. */
+/** Podrží poslední obrázek modelu přes rám a nechá ho rozplynout do nového pohledu. */
+function prolni() {
+  const zdroj = ram.contentDocument.querySelector('#scena canvas'), minule = $('#minule')
+  if (KLID || !zdroj?.width) return
+  minule.width = zdroj.width
+  minule.height = zdroj.height
+  minule.getContext('2d').drawImage(zdroj, 0, 0)
+  minule.classList.add('drzi')
+  requestAnimationFrame(() => requestAnimationFrame(() => minule.classList.remove('drzi')))
+}
+
+/** Přepne model na pohled aktuální karty. */
 function ukaz(hned = false) {
   if (!model || hraje) return
-  clearTimeout(casovac)
-  const prepni = () => {
-    if (model.prochazi) model.nastavChuzi(false)
-    otacet(false)
-    vrstvy(null)
-    POHLEDY[krok]()
-    requestAnimationFrame(() => requestAnimationFrame(() => ram.classList.add('videt')))
-  }
-  if (hned || KLID) return prepni()
-  ram.classList.remove('videt')
-  casovac = setTimeout(prepni, 200)
+  if (!hned) prolni()
+  if (model.prochazi) model.nastavChuzi(false)
+  otacet(false)
+  vrstvy(null)
+  POHLEDY[krok]()
 }
 
 function pripravRam() {
@@ -91,13 +95,12 @@ function pripravRam() {
   ram.contentDocument.body.classList.add('bez-ui')
   model.nastavPopisky({ slunce: false })
   ukaz(true)
+  requestAnimationFrame(() => requestAnimationFrame(() => ram.classList.add('videt')))
 }
 
 let odkud = null
 function prevzit(e) {
   if (!model) return location.assign('./model/')
-  clearTimeout(casovac)
-  ram.classList.add('videt')
   const upravy = e.currentTarget.dataset.prevzit === 'upravy'
   odkud = e.currentTarget
   hraje = true
@@ -120,7 +123,7 @@ function vratit() {
   ram.inert = true
   $('#zpet').hidden = true
   odkud?.focus({ preventScroll: true })
-  ukaz()
+  ukaz(true)
 }
 
 for (const b of $$('[data-prevzit]')) b.addEventListener('click', prevzit)
