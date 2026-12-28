@@ -23,10 +23,10 @@ a co uvidíte z kuchyně, když se otočíte k oknu.
 ![Procházka domem – pohled z obýváku do kuchyně a na terasu](docs/ukazka-prochazka.png)
 
 ### 🛋️ Zařídíte si ho
-Přes **90 kusů nábytku a zahrady** na jeden klik: kuchyňské linky a ostrůvky, sedačky, postele, skříně,
+Přes **100 kusů nábytku a zahrady** v katalogu s náhledy: kuchyňské linky a ostrůvky, sedačky, postele, skříně,
 vany a sprchy, světla, pokojové rostliny, krb, a venku stromy, keře, živý plot, gril, lehátka, altán i auto na příjezdu.
 Kusy **přetahujete myší**, otáčíte klávesou R, mažete klávesou Delete, posouváte šipkami po centimetrech.
-Všechno se samo uloží. Vejde se pohovka pod okno? Zkuste to dřív, než ji koupíte.
+Spletli jste se? Vrátíte se o krok zpět. Všechno se samo uloží a různá rozmístění si můžete schovat jako varianty. Vejde se pohovka pod okno? Zkuste to dřív, než ji koupíte.
 
 ### 💬 Měníte ho slovy
 Nemusíte nic ovládat. Stačí Claudovi napsat:
@@ -39,14 +39,21 @@ Model se během pár vteřin přestaví a vy hned vidíte výsledek.
 
 ### ☀️ Uvidíte slunce v kterýkoli den a hodinu
 Nastavíte datum a čas a model vrhá **skutečné stíny** podle polohy domu a světových stran. Bude terasa v létě
-odpoledne ve stínu? Kdy zapadá slunce za sousedův strom? Svítí v zimě do obýváku? Panel ukáže i východ a západ slunce.
+odpoledne ve stínu? Kdy zapadá slunce za sousedův strom? Svítí v zimě do obýváku? Den i celý rok si můžete přehrát a po letech uvidíte i vzrostlé stromy.
 
-![Ovládací panel: podlaží, pohledy, slunce a stíny, nástroje, nábytek](docs/ukazka-panel.png)
+![Panel Čas: hodina, měsíc a rok](docs/ukazka-panel.png)
+
+### 🌡️ Zjistíte, jak se v něm bude žít
+Model odhadne, **kde bude v létě horko**, kde chybí světlo a kudy se mezi nábytkem špatně prochází.
+Na zahradě ukáže místa, kam je vidět z ulice, a místa, kde je klid. Jsou to odhady pro rozhodování, ne odborný posudek.
+
+![Teplota v místnostech](docs/ukazka-teplo.png)
 
 ### 📐 Podíváte se jako architekt
 - **Půdorys každého patra** s řezem ve výšce 1,2 m, popisky a plochami místností a mřížkou v metrech.
 - **Fasády** ze všech čtyř stran, s označením světových stran.
 - **Měření**: klik, klik, a víte, kolik je to metrů.
+- **Rozvody** vody, topení a elektřiny, když je máte v projektu.
 - **Váš výkres pod modelem**, takže na první pohled vidíte, jestli stěny sedí.
 - **Uložit obrázek** jedním tlačítkem. Pohled se dá nasdílet i odkazem: pošlete adresu a druhý uvidí přesně to, co vy.
 
@@ -127,6 +134,14 @@ To je všechno. Model si pak kdykoli otevřete i bez Clauda: v terminálu ve slo
   Podrobnosti jsou v [reference/zverejneni.md](skills/model-domu/reference/zverejneni.md).
 - Skutečné okolí prozrazuje, kde dům stojí. Na web se proto dostane, jen když si o to výslovně řeknete.
   Při jeho stahování dostane server ČÚZK jen výřez mapy, žádné jméno ani adresu.
+
+## 🌍 Ukázkový web
+Ve složce `demo/` je stránka, která skill představuje na živém modelu ukázkového domu. Nasadíte ji takhle:
+- **Vercel nebo Netlify:** naimportujte repozitář a potvrďte. Nastavení je ve `vercel.json` a `netlify.toml`.
+- **Jiný hosting:** spusťte `node demo/sestav.mjs` a nahrajte obsah složky `demo/dist`. Funguje i v podsložce.
+  Aby se při sdílení odkazu ukázal obrázek, přidejte adresu webu: `ADRESA_WEBU=https://… node demo/sestav.mjs`.
+
+Prohlédnout u sebe: `node demo/sestav.mjs --nahled`.
 
 ## 🤓 Pro zvídavé
 Model je obyčejná webová aplikace (Vite, TypeScript a three.js). Celý dům je popsaný v jednom čitelném souboru

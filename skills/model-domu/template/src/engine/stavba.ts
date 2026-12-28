@@ -4,10 +4,11 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Bod, Dum, Podlazi, Strecha, StrechaSikma, Smer } from './typy'
 import { mat, nastavBarvy, uvSvet } from './materialy'
-import { deskaVRovine, hranol, kvadr, naBody, nastavStin, plocha, plochaSeZnamenkem, teziste, tyc, uvnitr } from './geometrie'
+import { deskaVRovine, hranol, kvadr, naBody, nastavStin, plocha, plochaSeZnamenkem, teziste, tyc, uvnitr, odecti } from './geometrie'
 import { postavStenu, pripravSteny } from './steny'
 import { terenSOkolim } from './teren'
 import type { Okoli } from './okoli'
+import { zivaStena } from '../nabytek/stromy'
 
 export const VYSKA_REZU = 1.2
 
@@ -98,8 +99,10 @@ export function postavModel(d: Dum, v: Volby, okoli: Okoli | null = null): Model
     if (!p) continue
     const body = naBody(r.obrys)
     const pl = plocha(body)
-    const m = hranol(body, p.uroven - 0.02, p.uroven + 0.003, mat(r.podlaha, 'drevo'), [], false)
-    if (m) sk(p.id).add(info(m, `${r.cislo ? r.cislo + ' ' : ''}${r.nazev} – ${pl.toFixed(1).replace('.', ',')} m²${r.plocha ? ` (výkres ${String(r.plocha).replace('.', ',')} m²)` : ''}`))
+    for (const dil of odecti(body, p.otvoryVPodlaze)) {
+      const m = hranol(dil, p.uroven - 0.02, p.uroven + 0.003, mat(r.podlaha, 'drevo'), [], false)
+      if (m) sk(p.id).add(info(m, `${r.cislo ? r.cislo + ' ' : ''}${r.nazev} – ${pl.toFixed(1).replace('.', ',')} m²${r.plocha ? ` (výkres ${String(r.plocha).replace('.', ',')} m²)` : ''}`))
+    }
     const [cx, cz] = teziste(body)
     popisky.push({ text: `${r.cislo ? r.cislo + ' ' : ''}${r.nazev}`, podtext: `${pl.toFixed(1).replace('.', ',')} m²`, pozice: new THREE.Vector3(cx, p.uroven + 0.05, cz), skupina: p.id })
   }
@@ -121,7 +124,7 @@ export function postavModel(d: Dum, v: Volby, okoli: Okoli | null = null): Model
     const g = sk(p.id)
     const max = topPro(p) + 0.35
     const MAT = mat(s.material, 'drevo')
-    const PLNE = mat('malba')
+    const PLNE = mat('malba'), HRANA = mat({ barva: '#2b2622' })
     for (const r of s.ramena) {
       const [dx, dz] = smerVektor(r.smer)
       const [px, pz] = [-dz, dx] // kolmo
@@ -135,6 +138,10 @@ export function postavModel(d: Dum, v: Volby, okoli: Okoli | null = null): Model
         const [ax, az] = roh(s1, -r.sirka / 2), [bx, bz] = roh(s2, r.sirka / 2)
         const t = kvadr(Math.min(ax, bx), yt - 0.04, Math.min(az, bz), Math.max(ax, bx), yt, Math.max(az, bz), MAT)
         if (t) g.add(info(t, `Schodiště ${r.stupnu} × ${Math.round(r.vyskaStupne * 1000)}/${Math.round(r.hloubkaStupne * 1000)} mm`))
+        // tmavá hrana stupně: v půdorysu i zblízka je poznat, kde schod začíná
+        const [hx, hz] = roh(s1 + 0.03, r.sirka / 2)
+        const hrana = kvadr(Math.min(ax, hx), yt - 0.041, Math.min(az, hz), Math.max(ax, hx), yt + 0.002, Math.max(az, hz), HRANA, false)
+        if (hrana) g.add(hrana)
         if ((s.konstrukce ?? 'deska') === 'deska') {
           const yb = Math.max(y0, yt - r.vyskaStupne - 0.17)
           const b = kvadr(Math.min(ax, bx), yb, Math.min(az, bz), Math.max(ax, bx), yt - 0.04, Math.max(az, bz), PLNE)
@@ -210,6 +217,7 @@ export function postavModel(d: Dum, v: Volby, okoli: Okoli | null = null): Model
       sk('venku').add(info(m, pl.popis ?? 'Plocha'))
     }
   }
+  if (v.teren) for (const u of d.ulice ?? []) postavUlici(u, terenY, sk('venku'))
   for (const pl of d.ploty ?? []) postavPlot(pl, terenY, sk('venku'))
   for (const k of d.kvadry ?? []) {
     const m = kvadr(Math.min(k.od[0], k.do[0]), Math.min(k.od[1], k.do[1]), Math.min(k.od[2], k.do[2]), Math.max(k.od[0], k.do[0]), Math.max(k.od[1], k.do[1]), Math.max(k.od[2], k.do[2]), mat(k.material))
@@ -288,10 +296,10 @@ function sikmaStrecha(s: StrechaSikma, g: THREE.Group, tl: number) {
   const dol = tl / cos // svislá tloušťka střechy
   const stity = s.stity === false ? null : { m: mat(s.stity?.material, 'omitka'), tl: s.stity?.tl ?? 0.3 }
   const zaklad = s.okap - dol - 0.5 // štíty a nadezdívky začínají pod střechou a překrývají horní část stěn
-  /** svislá deska ve stěně: body ve 3D, tloušťka dovnitř */
-  const stit = (body: THREE.Vector3[], dovnitr: THREE.Vector3) => {
+  /** svislá deska ve stěně: body ve 3D leží ve vnějším líci (o vlas před stěnou patra pod ní), tloušťka jde dovnitř */
+  const stit = (body: THREE.Vector3[], smerVen: THREE.Vector3) => {
     if (!stity) return
-    const m = deskaVRovine(body, stity.tl, stity.m, dovnitr.clone().negate())
+    const m = deskaVRovine(body.map((p) => p.clone().addScaledVector(smerVen, 0.004)), stity.tl, stity.m, smerVen)
     if (m) g.add(info(m, 'Štít / nadezdívka'))
   }
   const ven = (da: number, db: number) => (podelX ? V(da, 0, db) : V(db, 0, da))
@@ -352,8 +360,9 @@ function sitTerenu(xs: number[], zs: number[]) {
   return geo
 }
 
+let travnik: THREE.MeshStandardMaterial | null = null
 function postavTeren(d: Dum, terenY: (x: number, z: number) => number, g: THREE.Group, okoli: Okoli | null) {
-  const okraj = d.teren?.okraj ?? 25
+  const okraj = d.teren?.okraj ?? 110
   const b = new THREE.Box3()
   for (const s of d.steny) for (const [x, z] of [s.od, s.do]) b.expandByPoint(new THREE.Vector3(x, 0, z))
   for (const [x, z] of d.teren?.pozemek ?? []) b.expandByPoint(new THREE.Vector3(x, 0, z))
@@ -378,8 +387,19 @@ function postavTeren(d: Dum, terenY: (x: number, z: number) => number, g: THREE.
     const uv: number[] = []
     for (let i = 0; i < pos.count; i++) uv.push((pos.getX(i) - x0) / (x1 - x0), 1 - (pos.getZ(i) - z0) / (z1 - z0))
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  } else uvSvet(geo)
-  const m = new THREE.Mesh(geo, okoli ? new THREE.MeshStandardMaterial({ map: okoli.textura, roughness: 0.95 }) : mat('teren'))
+  } else {
+    uvSvet(geo)
+    // trávník není všude stejně zelený: jemné světlejší a tmavší plochy
+    const barvy: number[] = []
+    const vlna = (x: number, z: number) => Math.sin(x * 0.31 + 1.7 * Math.sin(z * 0.23)) * Math.sin(z * 0.27 + 1.3 * Math.sin(x * 0.19)) + 0.5 * Math.sin(x * 0.9 + z * 0.7) * Math.sin(z * 1.1 - x * 0.4)
+    for (let i = 0; i < pos.count; i++) {
+      const v = vlna(pos.getX(i), pos.getZ(i))
+      barvy.push(1 + v * 0.07, 1 + v * 0.035, 1 + v * 0.05)
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(barvy, 3))
+    travnik ??= Object.assign((mat('teren') as THREE.MeshStandardMaterial).clone(), { vertexColors: true })
+  }
+  const m = new THREE.Mesh(geo, okoli ? new THREE.MeshStandardMaterial({ map: okoli.textura, roughness: 0.95 }) : travnik!)
   m.receiveShadow = true
   m.userData.teren = true
   g.add(info(m, 'Terén'))
@@ -400,12 +420,67 @@ function postavTeren(d: Dum, terenY: (x: number, z: number) => number, g: THREE.
   }
 }
 
+let pletivo: THREE.MeshStandardMaterial | null = null
+/** Drátěné pletivo: řídká mřížka 5 × 10 cm s průhlednými oky. */
+function matPletivo() {
+  if (pletivo) return pletivo
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const x = c.getContext('2d')!
+  x.fillStyle = '#4a5550'
+  for (let i = 0; i < 4; i++) x.fillRect(i * 32, 0, 4, 128)
+  for (let i = 0; i < 2; i++) x.fillRect(0, i * 64, 128, 5)
+  const t = new THREE.CanvasTexture(c)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(5, 5)
+  t.anisotropy = 8
+  t.colorSpace = THREE.SRGBColorSpace
+  pletivo = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.7, side: THREE.DoubleSide, depthWrite: false })
+  pletivo.userData.texturovany = true
+  return pletivo
+}
+
+/** Vozovka a chodníky podél osy ulice, přimknuté k terénu. */
+function postavUlici(u: NonNullable<Dum['ulice']>[number], terenY: (x: number, z: number) => number, g: THREE.Group) {
+  const pul = (u.sirka ?? 5.5) / 2, ch = u.chodnik ?? 1.5
+  const pas = (w1: number, w2: number, nad: number, m: THREE.Material, popis: string) => {
+    const pos: number[] = [], idx: number[] = []
+    let n = 0
+    for (let i = 1; i < u.body.length; i++) {
+      const [a, b] = [u.body[i - 1], u.body[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), kroku = Math.max(1, Math.ceil(L / 2)), nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L
+      for (let k = 0; k <= kroku; k++) {
+        const x = a[0] + ((b[0] - a[0]) * k) / kroku, z = a[1] + ((b[1] - a[1]) * k) / kroku, y = terenY(x, z) + nad
+        pos.push(x + nx * w1, y, z + nz * w1, x + nx * w2, y, z + nz * w2)
+        if (k) idx.push(n - 2, n, n - 1, n - 1, n, n + 1)
+        n += 2
+      }
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.setIndex(idx)
+    geo.computeVertexNormals()
+    if (geo.attributes.normal.getY(0) < 0) {
+      geo.setIndex(idx.reverse())
+      geo.computeVertexNormals()
+    }
+    uvSvet(geo)
+    const me = new THREE.Mesh(geo, m)
+    me.receiveShadow = true
+    g.add(info(me, popis))
+  }
+  pas(-pul, pul, 0.06, mat('asfalt'), u.popis ?? 'Ulice')
+  if (ch) {
+    pas(pul, pul + ch, 0.14, mat('dlazbaVenku'), 'Chodník')
+    pas(-pul - ch, -pul, 0.14, mat('dlazbaVenku'), 'Chodník')
+  }
+}
+
 function postavPlot(p: NonNullable<Dum['ploty']>[number], terenY: (x: number, z: number) => number, g: THREE.Group) {
   const vys = p.vyska ?? 1.5
   const druh = p.druh ?? 'pletivo'
   const pod = p.podezdivka ?? 0
   const M = mat(p.material, druh === 'zivy' ? 'trava' : druh === 'pletivo' ? 'ocel' : druh === 'latky' ? 'obklad' : 'omitka')
-  const sit = new THREE.MeshStandardMaterial({ color: '#2f4a35', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
+  const sit = matPletivo()
   for (let i = 0; i < p.body.length - 1; i++) {
     const [ax, az] = p.body[i], [bx, bz] = p.body[i + 1]
     const L = Math.hypot(bx - ax, bz - az)
@@ -421,7 +496,13 @@ function postavPlot(p: NonNullable<Dum['ploty']>[number], terenY: (x: number, z:
         if (d) g.add(info(d, 'Plot'))
       }
       if (pod > 0) svisle(y - 0.3, y + pod, 0.2, mat('beton'))
-      if (druh === 'zivy') svisle(y, y + vys, 0.6, M)
+      if (druh === 'zivy') {
+        const z = new THREE.Group()
+        zivaStena(z, A.distanceTo(B), 0.6, vys, i * 31 + k, k === 0 || k === n - 1)
+        z.position.set((A.x + B.x) / 2, y, (A.z + B.z) / 2)
+        z.rotation.y = Math.atan2(-(B.z - A.z), B.x - A.x)
+        g.add(info(z, 'Živý plot'))
+      }
       else if (druh === 'plny') svisle(y + pod, y + vys, 0.06, M)
       else if (druh === 'pletivo') {
         svisle(y + pod, y + vys, 0.005, sit)

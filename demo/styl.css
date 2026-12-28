@@ -1,0 +1,126 @@
+/* Písmo Archivo je součástí repozitáře (licence OFL) – stránka nic nenačítá z cizích serverů. */
+@font-face { font-family: Archivo; src: url(./pismo/archivo-latin.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: Archivo; src: url(./pismo/archivo-latin-ext.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C0; }
+
+:root {
+  --obloha: #cfe2ee; /* obloha v modelu */
+  --papir: #fbfcfb;
+  --tus: #171b1d; /* střecha a rámy oken */
+  --seda: #525c61;
+  --linka: #c9d1d3;
+  --kota: #b3261e; /* červená kót a mřížky */
+  --okraj: clamp(20px, 6vw, 96px);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--papir); color: var(--tus); font: 400 1.0625rem/1.55 Archivo, system-ui, sans-serif; }
+body.hraje { overflow: hidden; }
+h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.08; text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 1.5rem + 2.3vw, 3.3rem); font-stretch: 88%; letter-spacing: -0.02em; font-weight: 750; }
+h2 { font-size: clamp(1.6rem, 1.3rem + 1.1vw, 2.3rem); font-stretch: 90%; letter-spacing: -0.012em; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--kota); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.preskocit { position: fixed; left: 12px; top: -80px; z-index: 30; padding: 10px 14px; background: var(--tus); color: #fff; }
+.preskocit:focus { top: 12px; }
+
+.tlacitko { display: inline-block; padding: 0.7em 1.1em; min-height: 46px; border: 1.5px solid var(--tus); border-radius: 3px; background: var(--papir); color: var(--tus); font-weight: 600; line-height: 1.3; text-decoration: none; }
+.tlacitko:hover { background: #e6eced; }
+.tlacitko.hlavni { background: var(--tus); color: #fff; }
+.tlacitko.hlavni:hover { background: #343c40; }
+
+/* ── prohlídka: dům stojí, karty se posouvají přes něj ── */
+.prohlidka { position: relative; background: var(--obloha); }
+.scena { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+/* scéna je širší než okno, takže dům stojí vpravo od karet */
+.scena img, .scena iframe { position: absolute; top: 0; left: 0; width: 134%; height: 100%; border: 0; object-fit: cover; }
+.scena iframe { opacity: 0; transition: opacity 0.22s ease; pointer-events: none; }
+.scena iframe.videt { opacity: 1; }
+.krok { position: relative; display: flex; align-items: center; min-height: 125vh; padding: 0 var(--okraj); pointer-events: none; }
+.krok:first-of-type { min-height: 100vh; min-height: 100svh; margin-top: -100vh; margin-top: -100svh; }
+/* další karta vykukuje zespodu, aby bylo vidět, že stránka pokračuje */
+.krok:nth-of-type(2) { align-items: flex-start; margin-top: -11vh; min-height: 110vh; }
+.karta { width: min(100%, 27rem); padding: 1.75rem; background: var(--papir); border-radius: 3px; border-top: 5px solid var(--tus); pointer-events: auto; display: grid; gap: 1rem; justify-items: start; }
+.karta.uvod { width: min(100%, 32rem); padding: 2.1rem; gap: 1.2rem; }
+.uvod { transition: opacity 0.25s ease, visibility 0.25s; }
+.za-uvodem .uvod { opacity: 0; visibility: hidden; }
+.akce { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+#dolu svg { margin: 0 -0.1em -0.15em 0.25em; animation: dolu 1.6s ease-in-out infinite; }
+@keyframes dolu { 50% { transform: translateY(4px); } }
+.zastaveni { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); display: grid; padding: 0.4rem; background: var(--papir); border-radius: 3px; font-size: 0.95rem; }
+.zastaveni a { padding: 0.5rem 0.8rem; border-left: 3px solid transparent; color: var(--seda); text-decoration: none; }
+.zastaveni a:hover { color: var(--tus); }
+.zastaveni a[aria-current] { border-left-color: var(--kota); color: var(--tus); font-weight: 650; }
+.hraje .zastaveni { display: none; }
+.volby { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.volby button { min-height: 44px; padding: 0.45em 0.85em; border: 1px solid #8d989c; border-radius: 3px; background: transparent; font-size: 1rem; }
+.volby button:hover { border-color: var(--tus); }
+.volby button[aria-pressed='true'] { background: var(--tus); border-color: var(--tus); color: #fff; }
+.cas { display: grid; gap: 0.35rem; width: 100%; font-weight: 600; }
+.cas output { font-variant-numeric: tabular-nums; }
+.cas input { width: 100%; height: 32px; margin: 0; accent-color: var(--kota); cursor: ew-resize; }
+.stav { color: var(--seda); font-variant-numeric: tabular-nums; min-height: 1.55em; }
+blockquote { margin: 0; padding: 0; font-size: 1.2rem; font-weight: 550; line-height: 1.35; }
+
+/* návštěvník převzal ovládání modelu */
+.hraje .scena { position: fixed; inset: 0; height: auto; z-index: 20; }
+.hraje .scena img { display: none; }
+.hraje .scena iframe { width: 100%; pointer-events: auto; }
+.hraje .krok { visibility: hidden; }
+#zpet { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); }
+
+/* ── zbytek stránky ── */
+main > section { padding: clamp(64px, 9vw, 128px) var(--okraj); }
+main > .okoli { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(16rem, 1fr); gap: clamp(24px, 4vw, 64px); align-items: end; padding-left: 0; }
+.okoli img { display: block; width: 100%; height: auto; border-radius: 0 3px 3px 0; }
+.okoli div { display: grid; gap: 1rem; max-width: 27rem; }
+.drobne { font-size: 0.9rem; color: var(--seda); }
+main > .podklady { padding-top: 0; }
+.podklady > p { margin-top: 0.9rem; max-width: 38rem; }
+dl { margin: 2.2rem 0 0; }
+dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.2rem 2rem; padding: 1.05rem 0; border-top: 1px solid var(--linka); }
+dl div:last-child { border-bottom: 1px solid var(--linka); }
+dt { font-weight: 650; font-size: 1.15rem; line-height: 1.35; }
+dd { margin: 0; max-width: 36rem; color: var(--seda); }
+.instalace { background: var(--obloha); }
+.instalace > p { margin-top: 0.9rem; max-width: 42rem; }
+.instalace h3 { margin-top: 3rem; }
+.instalace h3 + p { margin-top: 0.5rem; }
+ol { margin: 2rem 0 0; padding-left: 1.4rem; max-width: 46rem; display: grid; gap: 1.4rem; }
+li::marker { font-weight: 700; }
+li > p { margin-bottom: 0.5rem; }
+.prikaz { display: flex; align-items: stretch; background: var(--tus); color: #fff; border-radius: 3px; overflow: hidden; }
+.prikaz code { flex: 1; min-width: 0; padding: 0.85rem 1rem; font: 0.95rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.prikaz button { flex: none; min-width: 7rem; min-height: 46px; border: 0; border-left: 1px solid #454e52; background: transparent; font-size: 0.95rem; font-weight: 600; }
+.prikaz button:hover { background: #343c40; }
+.prikaz button:focus-visible { outline-color: #fff; outline-offset: -4px; }
+footer { padding: 2.2rem var(--okraj) 2.6rem; display: grid; gap: 0.3rem; font-size: 0.95rem; color: var(--seda); }
+
+@media (max-width: 820px) {
+  /* na telefonu je dům nahoře a karty zespodu */
+  .scena img, .scena iframe { width: 100%; height: 62%; }
+  .hraje .scena iframe { height: 100%; }
+  .scena { background: linear-gradient(var(--obloha) 55%, #8fa35c 62%); }
+  .krok { align-items: flex-end; padding: 0 12px 12px; min-height: 130vh; }
+  .zastaveni { display: none; }
+  .krok:first-of-type { padding-bottom: calc(11vh + 14px); }
+  .krok:nth-of-type(2) { min-height: 130vh; }
+  .krok:nth-of-type(2) .karta { scroll-margin-top: 56vh; }
+  .karta, .karta.uvod { width: 100%; padding: 1.25rem; gap: 0.85rem; }
+  main > .okoli { grid-template-columns: 1fr; padding-right: 0; }
+  .okoli img { border-radius: 0; }
+  .okoli div { padding: 0 var(--okraj); max-width: 34rem; }
+  dl div { grid-template-columns: 1fr; }
+  .prikaz { flex-direction: column; }
+  .prikaz button { border-left: 0; border-top: 1px solid #454e52; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .scena iframe { transition: none; }
+  #dolu svg { animation: none; }
+  .uvod { transition: none; }
+}

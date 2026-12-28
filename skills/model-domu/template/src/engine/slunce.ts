@@ -67,5 +67,6 @@ export function osvetleni(vyska: number) {
     oblohaIntenzita: 0.15 + 1.0 * den,
     oblohaBarva: lerpC('#38507a', '#eef6ff', den),
     zemeBarva: lerpC('#1c2418', '#7a8a62', den),
+    expozice: 0.9 + 0.25 * (1 - den),
   }
 }

@@ -1,170 +1,159 @@
-// Stromy a keře (skupina „Stromy“): jednoduché procedurální modely v letním olistění.
-// Kmen je kužel, koruna několik protáhlých ikosaedrů s náhodou podle `seed` (každý strom vypadá jinak).
-// Rozměry w/d jsou šířka koruny; y = 0 je terén.
+// Stromy a keře (skupina „Stromy“). Listnaté druhy umí růst a měnit se podle ročního období (viz druhy.ts),
+// jehličnany a živý plot jsou stálezelené. Rozměry w/d jsou přibližná šířka koruny; y = 0 je terén.
 import * as THREE from 'three'
 import { nahoda } from './pomocne'
+import { DRUHY_STROMU, materialListi, postavStrom, prirozenaKoruna, rozmery, type TvarListu } from './druhy'
 import type { TypNabytku } from './katalog'
 
-const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...extra })
-const S = {
-  kura: mat('#6b4c33', { flatShading: false }),
-  kuraBrizy: mat('#e8e6df', { flatShading: false, roughness: 0.7 }),
-  kuraBrizyTm: mat('#2b2a28', { flatShading: false }),
-  dub: [mat('#4f7a36'), mat('#5f8a3d'), mat('#43692f')],
-  jablon: [mat('#6a9a3f'), mat('#5a8a37'), mat('#76a748')],
-  briza: [mat('#8fb84e'), mat('#7aa843'), mat('#a2c45b')],
-  smrk: [mat('#2f5a3a'), mat('#386647')],
-  ker: [mat('#4d7d3a'), mat('#5e8e44'), mat('#3f6b32')],
-  habr: [mat('#4f7f38'), mat('#5d8c3f'), mat('#456f31')],
-  jablko: mat('#c8352b', { flatShading: false, roughness: 0.5 }),
-  kvet: mat('#e6a0c0', { flatShading: false }),
+const KURA = new THREE.MeshStandardMaterial({ color: '#5d4636', roughness: 0.95 })
+const PLOCHA = new THREE.PlaneGeometry(1, 1)
+const listi = new Map<TvarListu, ReturnType<typeof materialListi>>()
+
+/** Olistění: mnoho natočených „větviček“ v zadaných bodech [x, y, z, velikost]; barvy se střídají. */
+export function olisteni(g: THREE.Object3D, body: [number, number, number, number][], tvar: TvarListu, barvy: string[], seed: number, sklon?: (x: number, y: number, z: number) => THREE.Quaternion) {
+  if (!listi.has(tvar)) listi.set(tvar, materialListi(tvar))
+  const M = listi.get(tvar)!, r = nahoda(seed + 5)
+  const im = new THREE.InstancedMesh(PLOCHA, M.list, body.length)
+  im.customDepthMaterial = M.hloubka
+  im.castShadow = im.receiveShadow = true
+  im.userData.pruchozi = true
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), e = new THREE.Euler(), c = new THREE.Color()
+  body.forEach(([x, y, z, v], i) => {
+    if (sklon) q.copy(sklon(x, y, z))
+    else q.setFromEuler(e.set(-0.5 + r() * 1.4, r() * Math.PI * 2, (r() - 0.5) * 1.2, 'YXZ'))
+    im.setMatrixAt(i, m.compose(p.set(x, y, z), q, s.setScalar(v)))
+    im.setColorAt(i, c.set(barvy[Math.floor(r() * barvy.length) % barvy.length]).multiplyScalar(0.85 + r() * 0.3))
+  })
+  im.computeBoundingSphere()
+  g.add(im)
+  return im
 }
 
-/** Koule koruny (zploštělý ikosaedr) v bodě. */
-function blob(g: THREE.Group, r: number, x: number, y: number, z: number, m: THREE.Material, rnd: () => number, ploch = 0.85) {
-  const k = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m)
-  k.position.set(x, y, z)
-  k.scale.set(1, ploch, 1)
-  k.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3)
-  k.castShadow = true
-  k.receiveShadow = true
-  g.add(k)
-  return k
-}
-/** Kmen jako komolý kužel (rDole → rNahore). */
-function kmen(g: THREE.Group, rDole: number, rNahore: number, h: number, m: THREE.Material, x = 0, z = 0) {
-  const k = new THREE.Mesh(new THREE.CylinderGeometry(rNahore, rDole, h, 9), m)
-  k.position.set(x, h / 2, z)
-  k.castShadow = true
-  k.receiveShadow = true
-  g.add(k)
-  return k
-}
-/** Shluk koulí v elipsoidu (střed cy, poloosy rx, ry) – koruna listnatého stromu nebo keře. */
-function koruna(g: THREE.Group, rnd: () => number, cx: number, cy: number, cz: number, rx: number, ry: number, n: number, rMin: number, rMax: number, mats: THREE.Material[]) {
-  for (let i = 0; i < n; i++) {
-    // první koule uprostřed, ostatní rozptýlené po elipsoidu (spíš na okraji, ať je koruna plná)
-    const th = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1), rr = i === 0 ? 0 : 0.55 + rnd() * 0.45
-    blob(g, rMin + rnd() * (rMax - rMin), cx + Math.sin(ph) * Math.cos(th) * rx * rr, cy + Math.cos(ph) * ry * rr, cz + Math.sin(ph) * Math.sin(th) * rx * rr, mats[i % mats.length], rnd)
-  }
-}
-
-function listnatyStrom(g: THREE.Group, seed: number) {
-  const rnd = nahoda(seed)
-  kmen(g, 0.24, 0.13, 2.8, S.kura)
-  for (let i = 0; i < 3; i++) {
-    // pár silných větví do koruny
-    const a = (i / 3) * Math.PI * 2 + rnd()
-    const v = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.5, 6), S.kura)
-    v.position.set(Math.cos(a) * 0.5, 3.3, Math.sin(a) * 0.5)
-    v.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6)
-    v.castShadow = true
-    g.add(v)
-  }
-  koruna(g, rnd, 0, 4.7, 0, 2.0, 1.6, 20, 0.9, 1.4, S.dub)
-}
-function ovocnyStrom(g: THREE.Group, seed: number) {
-  const rnd = nahoda(seed)
-  kmen(g, 0.14, 0.08, 1.5, S.kura)
-  koruna(g, rnd, 0, 2.7, 0, 1.4, 1.0, 14, 0.6, 0.9, S.jablon)
-  // plody na okraji koruny
-  for (let i = 0; i < 16; i++) {
-    const th = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1)
-    const p = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), S.jablko)
-    p.position.set(Math.sin(ph) * Math.cos(th) * 1.7, 2.7 + Math.cos(ph) * 1.1, Math.sin(ph) * Math.sin(th) * 1.7)
-    g.add(p)
-  }
-}
-function briza(g: THREE.Group, seed: number) {
-  const rnd = nahoda(seed)
-  const H = 6
-  const sklon = (rnd() - 0.5) * 0.06
-  const k = kmen(g, 0.1, 0.04, H, S.kuraBrizy)
-  k.rotation.z = sklon
-  // tmavé příčné pruhy kůry
-  for (let i = 0; i < 14; i++) {
-    const y = 0.4 + rnd() * (H * 0.55)
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.07 + (1 - y / H) * 0.08, 0.035, 0.012), S.kuraBrizyTm)
-    const r = 0.1 - (y / H) * 0.06
-    const a = rnd() * Math.PI * 2
-    p.position.set(Math.cos(a) * r, y, Math.sin(a) * r)
-    p.rotation.y = -a + Math.PI / 2
-    g.add(p)
-  }
-  // štíhlá koruna: shluky podél horní poloviny kmene
-  for (let i = 0; i < 14; i++) {
-    const t = i / 13
-    const y = 3.3 + t * 3.4
-    const R = 0.95 * Math.sin(Math.PI * (0.15 + 0.85 * (1 - t))) // nahoře užší
-    const a = rnd() * Math.PI * 2
-    blob(g, 0.4 + rnd() * 0.3, Math.cos(a) * R * 0.55, y, Math.sin(a) * R * 0.55, S.briza[i % 3], rnd, 1.05)
-  }
-}
-function jehlicnan(g: THREE.Group, seed: number) {
-  const rnd = nahoda(seed)
-  kmen(g, 0.14, 0.1, 1.0, S.kura)
-  // patra kuželů: spodní nejširší, každé další užší
-  const patra = 5
-  for (let i = 0; i < patra; i++) {
-    const t = i / (patra - 1)
-    const r = 1.35 * (1 - t * 0.78) * (0.95 + rnd() * 0.1)
-    const h = 1.9 - t * 0.5
-    const y = 0.8 + i * 1.15
-    const k = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), S.smrk[i % 2])
-    k.position.set(0, y + h / 2, 0)
-    k.rotation.y = rnd() * 3
-    k.castShadow = true
-    k.receiveShadow = true
-    g.add(k)
-  }
-}
-function tuje(g: THREE.Group, seed: number) {
-  const rnd = nahoda(seed)
-  const k = new THREE.Mesh(new THREE.ConeGeometry(0.5, 3.4, 8), S.smrk[1])
-  k.position.y = 1.7
-  k.rotation.y = rnd() * 3
-  k.castShadow = true
-  g.add(k)
-}
-function ker(g: THREE.Group, seed: number, kvety: boolean) {
-  const rnd = nahoda(seed)
-  koruna(g, rnd, 0, 0.5, 0, 0.45, 0.25, 8, 0.28, 0.45, S.ker)
-  if (kvety) {
-    for (let i = 0; i < 26; i++) {
-      const th = rnd() * Math.PI * 2, ph = Math.acos(rnd() * 0.9 + 0.1)
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), S.kvet)
-      p.position.set(Math.sin(ph) * Math.cos(th) * 0.62, 0.45 + Math.cos(ph) * 0.38, Math.sin(ph) * Math.sin(th) * 0.62)
-      g.add(p)
+/** Textura jehličí: větvička s hustými jehlicemi do obou stran. */
+let jehlici: { list: THREE.MeshLambertMaterial; hloubka: THREE.MeshDepthMaterial } | null = null
+function matJehlici() {
+  if (jehlici) return jehlici
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const x = c.getContext('2d')!, r = nahoda(77)
+  const vetev = (ax: number, ay: number, uh: number, L: number, j: number) => {
+    x.save()
+    x.translate(ax, ay)
+    x.rotate(uh)
+    x.strokeStyle = '#8b7a62'
+    x.lineWidth = 2.5
+    x.beginPath()
+    x.moveTo(0, 0)
+    x.lineTo(0, -L)
+    x.stroke()
+    for (let i = 0; i < L; i += 1.6) {
+      const t = i / L, l = j * (1 - t * 0.55)
+      for (const k of [-1, 1]) {
+        const v = 190 + r() * 65
+        x.strokeStyle = `rgb(${v * 0.9},${v},${v * 0.9})`
+        x.lineWidth = 2
+        x.beginPath()
+        x.moveTo(0, -i)
+        x.lineTo(k * l, -i - l * 0.55)
+        x.stroke()
+      }
     }
+    x.restore()
   }
+  vetev(64, 126, 0, 118, 15)
+  for (const k of [-1, 1]) for (const [y, L] of [[104, 56], [78, 46], [52, 32]]) vetev(64, y, k * 0.85, L, 11)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return (jehlici = {
+    list: new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.4, side: THREE.DoubleSide }),
+    hloubka: new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.4 }),
+  })
 }
-/** Živý plot: blok 1 m dlouhý, 0,6 m široký, 1,6 m vysoký (více kusů vedle sebe tvoří souvislý plot). */
-function zivyPlot(g: THREE.Group, seed: number) {
-  const rnd = nahoda(seed)
-  const L = 1, H = 1.6, D = 0.6
-  const jadro = new THREE.Mesh(new THREE.BoxGeometry(L - 0.1, H - 0.12, D - 0.12), S.habr[2])
-  jadro.position.y = (H - 0.12) / 2
+
+/** Jehličnan: přesleny větví s jehličím od země ke špičce. */
+function jehlicnan(g: THREE.Group, seed: number, H: number, R: number, dole: number, strme: number) {
+  const r = nahoda(seed + 3), M = matJehlici()
+  const k = new THREE.Mesh(new THREE.CylinderGeometry(0.02, H * 0.021 + 0.03, H * 0.97, 9), KURA)
+  k.position.y = H * 0.485
+  k.castShadow = k.receiveShadow = true
+  g.add(k)
+  const kusy: { m: THREE.Matrix4; c: THREE.Color }[] = []
+  const e = new THREE.Euler(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion()
+  for (let y = dole; y < H - 0.1; ) {
+    const t = (y - dole) / (H - dole), polomer = R * Math.pow(1 - t, 0.85) + 0.1
+    const n = Math.max(5, Math.round(5 + polomer * 7)), f = r() * 6.28
+    for (let i = 0; i < n; i++) {
+      const a = f + (i / n) * Math.PI * 2 + (r() - 0.5) * 0.3, L = polomer * (0.82 + r() * 0.3), sklon = strme + t * 0.5 + (r() - 0.5) * 0.12
+      // rovina větve leží po délce od kmene ven; každá větev = dvě plochy křížem, ať má objem
+      for (const nat of [0.35, -0.55]) {
+        const m = new THREE.Matrix4()
+        const smer = new THREE.Vector3(Math.cos(a) * Math.cos(sklon), Math.sin(sklon), Math.sin(a) * Math.cos(sklon))
+        q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), smer)
+        q2.setFromAxisAngle(smer, nat + a)
+        q.premultiply(q2)
+        const s = new THREE.Vector3(Math.min(L * 0.75, 0.95), L, 1)
+        m.compose(smer.clone().multiplyScalar(L / 2).setY(y + (smer.y * L) / 2 - t * 0.02), q, s)
+        kusy.push({ m, c: new THREE.Color(['#3f6b42', '#4a7a4a', '#365f3c'][i % 3]).multiplyScalar(0.8 + r() * 0.35 + t * 0.15) })
+      }
+    }
+    y += 0.16 + polomer * 0.13
+  }
+  // špička
+  kusy.push({ m: new THREE.Matrix4().compose(new THREE.Vector3(0, H - 0.18, 0), q.setFromEuler(e.set(0, 0, 0)), new THREE.Vector3(0.28, 0.5, 1)), c: new THREE.Color('#5a8a55') })
+  kusy.push({ m: new THREE.Matrix4().compose(new THREE.Vector3(0, H - 0.18, 0), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), new THREE.Vector3(0.28, 0.5, 1)), c: new THREE.Color('#5a8a55') })
+  const im = new THREE.InstancedMesh(PLOCHA, M.list, kusy.length)
+  im.customDepthMaterial = M.hloubka
+  im.castShadow = im.receiveShadow = true
+  im.userData.pruchozi = true
+  kusy.forEach((x, i) => (im.setMatrixAt(i, x.m), im.setColorAt(i, x.c)))
+  im.computeBoundingSphere()
+  g.add(im)
+}
+
+const HABR = ['#5a8a3c', '#4c7a34', '#6b9a48', '#567f38']
+const JADRO = new THREE.MeshStandardMaterial({ color: '#2f4a24', roughness: 1 })
+/** Stříhaný živý plot jako hustá stěna listí: délka L (podél x), hloubka D, výška H. */
+export function zivaStena(g: THREE.Object3D, L: number, D: number, H: number, seed: number, konce = true) {
+  const r = nahoda(seed + 9), body: [number, number, number, number][] = []
+  const jadro = new THREE.Mesh(new THREE.BoxGeometry(L - (konce ? 0.16 : 0), H - 0.1, D - 0.16), JADRO)
+  jadro.position.y = (H - 0.1) / 2
   jadro.castShadow = jadro.receiveShadow = true
   g.add(jadro)
-  for (const [y, z] of [[H - 0.15, 0], [0.55, D / 2 - 0.12], [1.1, -D / 2 + 0.12], [1.05, D / 2 - 0.1], [0.5, -D / 2 + 0.1]] as const) {
-    for (let i = 0; i < 2; i++) {
-      const k = blob(g, 0.22 + rnd() * 0.08, -L / 4 + i * (L / 2) + (rnd() - 0.5) * 0.15, y + (rnd() - 0.5) * 0.08, z * (0.85 + rnd() * 0.15), S.habr[(i + Math.round(y * 3)) % 3], rnd, 1)
-      k.scale.set(1.2, 1, 0.75)
-    }
-  }
+  const nahodne = (a: number, b: number) => a + r() * (b - a)
+  const pocet = (plocha: number) => Math.round(plocha * 62)
+  for (const s of [-1, 1]) for (let i = pocet(L * H); i--; ) body.push([nahodne(-L / 2, L / 2), nahodne(0.04, H), s * (D / 2 - 0.06 + r() * 0.05), nahodne(0.16, 0.25)])
+  for (let i = pocet(L * D); i--; ) body.push([nahodne(-L / 2, L / 2), H - 0.06 + r() * 0.06, nahodne(-D / 2, D / 2), nahodne(0.16, 0.25)])
+  if (konce) for (const s of [-1, 1]) for (let i = pocet(D * H); i--; ) body.push([s * (L / 2 - 0.05), nahodne(0.04, H), nahodne(-D / 2, D / 2), nahodne(0.16, 0.25)])
+  olisteni(g, body, 'vejcity', HABR, seed)
 }
 
-const strom = (nazev: string, w: number, postav: (g: THREE.Group, seed: number) => void): TypNabytku => ({
+/** Listnatý strom nebo keř z druhy.ts: `vek` = výchozí stáří letos na jaře. */
+const druh = (klic: string, vek: number, nazev = DRUHY_STROMU[klic].nazev): TypNabytku => {
+  const D = DRUHY_STROMU[klic], w = Math.round(Math.max(0.6, prirozenaKoruna(D, rozmery(D, vek).H)) * 10) / 10
+  return { nazev, skupina: 'Stromy', w, d: w, venku: true, strom: { druh: klic, vek }, postav: (g, p) => g.add(postavStrom(klic, p.seed ?? 1)) }
+}
+const stalezeleny = (nazev: string, w: number, postav: (g: THREE.Group, seed: number) => void): TypNabytku => ({
   nazev, skupina: 'Stromy', w, d: w, venku: true, postav: (g, p) => postav(g, p.seed ?? 1),
 })
 
 export const STROMY: Record<string, TypNabytku> = {
-  listnatyStrom: strom('Listnatý strom (dub, lípa) – koruna ~5 m, výška ~7 m', 5, listnatyStrom),
-  ovocnyStrom: strom('Ovocný strom (jabloň) – koruna ~3,6 m, výška ~4 m', 3.6, ovocnyStrom),
-  briza: strom('Bříza – štíhlý strom, výška ~6 m', 2.2, briza),
-  jehlicnan: strom('Jehličnan (smrk) – výška ~6 m', 2.8, jehlicnan),
-  tuje: strom('Tuje – sloupovitý jehličnan, výška 3,4 m', 1, tuje),
-  ker: strom('Keř (okrasný, ~1 m)', 1.2, (g, s) => ker(g, s, false)),
-  kerKvetouci: strom('Keř kvetoucí (růžové květy)', 1.2, (g, s) => ker(g, s, true)),
-  zivyPlot1: { nazev: 'Živý plot – blok 1 m (v. 1,6 m)', skupina: 'Stromy', w: 1, d: 0.6, venku: true, postav: (g, p) => zivyPlot(g, p.seed ?? 1) },
+  listnatyStrom: druh('lipa', 16, 'Listnatý strom (lípa)'),
+  dub: druh('dub', 18),
+  briza: druh('briza', 10),
+  javorJaponsky: druh('javorJaponsky', 14),
+  orech: druh('orech', 14),
+  ginkgo: druh('ginkgo', 16),
+  ovocnyStrom: druh('jablon', 11, 'Ovocný strom (jabloň)'),
+  svestka: druh('svestka', 10),
+  tresen: druh('tresen', 11),
+  hruska: druh('hruska', 11),
+  broskev: druh('broskev', 7),
+  jehlicnan: stalezeleny('Jehličnan (smrk) – výška ~6,5 m', 3.0, (g, s) => jehlicnan(g, s, 6.5, 1.55, 0.35, -0.12)),
+  tuje: stalezeleny('Tuje – sloupovitý jehličnan, výška 3,4 m', 1, (g, s) => jehlicnan(g, s, 3.4, 0.42, 0.06, 0.85)),
+  ker: druh('habr', 7, 'Keř (habr, ~2 m)'),
+  kerKvetouci: druh('tavolnik', 6, 'Keř kvetoucí (tavolník, ~1 m)'),
+  serik: druh('serik', 8),
+  rybiz: druh('rybiz', 5),
+  rakytnik: druh('rakytnik', 7),
+  zivyPlot1: { nazev: 'Živý plot – blok 1 m (v. 1,6 m)', skupina: 'Stromy', w: 1, d: 0.6, venku: true, postav: (g, p) => zivaStena(g, 1, 0.6, 1.6, p.seed ?? 1, false) },
 }

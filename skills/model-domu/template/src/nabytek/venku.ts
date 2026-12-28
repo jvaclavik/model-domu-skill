@@ -1,6 +1,7 @@
 // Venkovní kusy: ohniště, záhony, truhlík, popelnice, lavička, altán.
 // Vše vycentrované v počátku, y = 0 je terén, „předek“ míří do +z.
 import * as THREE from 'three'
+import { olisteni } from './stromy'
 import { b, cyl, drevoM, kuzel, m, nahoda } from './pomocne'
 
 const V = {
@@ -16,10 +17,7 @@ const V = {
   modrin: drevoM('#c08f5c', 0.9),
   sloupek: drevoM('#9c7448', 0.9),
   strecha: m('#4a4d50', { roughness: 0.7 }),
-  trava: m('#b9b56c', { roughness: 0.9 }),
-  keru: [m('#4d7d3a', { flatShading: true }), m('#5e8e44', { flatShading: true }), m('#6f8f45', { flatShading: true })],
   kvety: [m('#e6a0c0'), m('#e8d36a'), m('#b78ad8'), m('#f2f0e6')],
-  salat: [m('#8cbf58', { flatShading: true }), m('#5d8f3a', { flatShading: true })],
   popelnice: [m('#d8b43a', { roughness: 0.6 }), m('#3d6ea8', { roughness: 0.6 }), m('#3f7a45', { roughness: 0.6 })],
   popelniceVicko: m('#2a2c2e', { roughness: 0.6 }),
 }
@@ -79,56 +77,88 @@ export function ohniste(g: THREE.Group) {
   }
 }
 
+const STEBLO = (() => {
+  // zahnuté stéblo: úzký zužující se pásek, výška 1, špička se sklání do +z
+  const geo = new THREE.PlaneGeometry(0.02, 1, 1, 5).translate(0, 0.5, 0), p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i)
+    p.setXYZ(i, p.getX(i) * (1 - y * 0.85), y * (1 - y * 0.12), y * y * 0.42)
+  }
+  geo.computeVertexNormals()
+  return geo
+})()
+const STEBLA = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })
+/** Trsy okrasných trav v bodech [x, y, z, výška]. */
+export function travy(g: THREE.Object3D, trsy: [number, number, number, number][], seed: number, barvy = ['#9aa65a', '#b6b06a', '#7f9650', '#c4b878']) {
+  const r = nahoda(seed + 2), N = 34, im = new THREE.InstancedMesh(STEBLO, STEBLA, trsy.length * N), o = new THREE.Object3D(), c = new THREE.Color()
+  trsy.forEach(([x, y, z, v], t) => {
+    for (let i = 0; i < N; i++) {
+      const a = r() * Math.PI * 2, d = r() * 0.07
+      o.position.set(x + Math.sin(a) * d, y, z + Math.cos(a) * d)
+      o.rotation.set(0.05 + r() * 0.35, a, 0, 'YXZ')
+      o.scale.set(1, v * (0.65 + r() * 0.45), v * (0.6 + r() * 0.8))
+      o.updateMatrix()
+      im.setMatrixAt(t * N + i, o.matrix)
+      im.setColorAt(t * N + i, c.set(barvy[Math.floor(r() * barvy.length) % barvy.length]).multiplyScalar(0.85 + r() * 0.3))
+    }
+  })
+  im.castShadow = im.receiveShadow = true
+  im.userData.pruchozi = true
+  im.computeBoundingSphere()
+  g.add(im)
+}
+/** Trvalka: bochánek listí a květy na stoncích nad ním. */
+function trvalka(body: [number, number, number, number][], kvety: [number, number, number, number][], x: number, z: number, v: number, r: () => number) {
+  for (let i = 0; i < 16; i++) body.push([x + (r() - 0.5) * 0.28, 0.07 + r() * v * 0.6, z + (r() - 0.5) * 0.28, 0.1 + r() * 0.08])
+  for (let i = 0; i < 13; i++) kvety.push([x + (r() - 0.5) * 0.3, 0.05 + v * (0.75 + r() * 0.35), z + (r() - 0.5) * 0.3, 0.018 + r() * 0.016])
+}
+
 /** Záhon w × d s mulčem, keři, trávami a trvalkami (náhodně podle seedu). */
 export function zahon(g: THREE.Group, w: number, d: number, seed: number) {
-  const rnd = nahoda(seed)
+  const r = nahoda(seed)
   b(g, w, 0.05, d, 0, 0, 0, V.mulc, 0.01)
-  const n = Math.max(4, Math.round(w * d * 1.8))
-  for (let i = 0; i < n; i++) {
-    const x = (rnd() - 0.5) * (w - 0.5)
-    const z = (rnd() - 0.5) * (d - 0.5)
-    const r = rnd()
-    if (r < 0.42) {
-      const R = 0.2 + rnd() * 0.2
-      const k = new THREE.Mesh(new THREE.IcosahedronGeometry(R, 1), V.keru[i % 3])
-      k.position.set(x, 0.05 + R * 0.8, z)
-      k.scale.y = 0.85
-      k.rotation.set(rnd() * 3, rnd() * 3, 0)
-      k.castShadow = true
-      g.add(k)
-    } else if (r < 0.7) {
-      // tráva: chomáč štíhlých kuželů
-      const v = 0.5 + rnd() * 0.4
-      for (let j = 0; j < 4; j++) {
-        const a = (j / 4) * Math.PI * 2
-        const t = new THREE.Mesh(new THREE.ConeGeometry(0.03, v, 5), V.trava)
-        t.position.set(x + Math.cos(a) * 0.06, 0.05 + v / 2, z + Math.sin(a) * 0.06)
-        t.rotation.set(Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25)
-        g.add(t)
+  const n = Math.max(4, Math.round(w * d * 4.2)), sloupcu = Math.max(2, Math.round(Math.sqrt((n * w) / d))), rad = Math.max(1, Math.round(n / sloupcu))
+  const listi: Record<string, [number, number, number, number][]> = { zelene: [], stribrne: [], cervene: [] }
+  const kvety: [number, number, number, number][][] = V.kvety.map(() => []), trsy: [number, number, number, number][] = []
+  for (let i = 0; i < sloupcu; i++) for (let j = 0; j < rad; j++) {
+    const x = -w / 2 + ((i + 0.5 + (r() - 0.5) * 0.5) * w) / sloupcu, z = -d / 2 + ((j + 0.5 + (r() - 0.5) * 0.5) * d) / rad, t = r()
+    if (t < 0.3) {
+      // nízký keř – koule z listí
+      const R = 0.2 + r() * 0.14, cil = listi[r() < 0.6 ? 'zelene' : r() < 0.5 ? 'cervene' : 'stribrne']
+      for (let k = 0; k < 85; k++) {
+        const th = r() * Math.PI * 2, ph = Math.acos(1 - 1.7 * r()), q = R * (0.75 + r() * 0.3)
+        cil.push([x + Math.sin(ph) * Math.cos(th) * q, 0.05 + R * 0.85 + Math.cos(ph) * q * 0.9, z + Math.sin(ph) * Math.sin(th) * q, 0.1 + r() * 0.07])
       }
-    } else {
-      const v = 0.3 + rnd() * 0.3
-      cyl(g, 0.006, v, x, 0.05, z, V.keru[0], 5)
-      const kv = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), V.kvety[i % V.kvety.length])
-      kv.position.set(x, 0.05 + v, z)
-      g.add(kv)
-    }
+    } else if (t < 0.55) trsy.push([x, 0.05, z, 0.45 + r() * 0.4])
+    else trvalka(listi.zelene, kvety[Math.floor(r() * kvety.length) % kvety.length], x, z, 0.3 + r() * 0.3, r)
   }
+  if (listi.zelene.length) olisteni(g, listi.zelene, 'vejcity', ['#5d8a3e', '#4f7a36', '#719a4a'], seed)
+  if (listi.stribrne.length) olisteni(g, listi.stribrne, 'kopinaty', ['#8fa58a', '#a3b59a'], seed + 1)
+  if (listi.cervene.length) olisteni(g, listi.cervene, 'vejcity', ['#8a3b40', '#9d4a48', '#743238'], seed + 2)
+  if (trsy.length) travy(g, trsy, seed)
+  kvety.forEach((k, i) => k.length && kvitky(g, k, V.kvety[i]))
+}
+const KVITEK = new THREE.IcosahedronGeometry(1, 0)
+function kvitky(g: THREE.Object3D, body: [number, number, number, number][], mat: THREE.Material) {
+  const im = new THREE.InstancedMesh(KVITEK, mat, body.length), o = new THREE.Object3D()
+  body.forEach(([x, y, z, v], i) => {
+    o.position.set(x, y, z)
+    o.scale.set(v, v * 0.7, v)
+    o.updateMatrix()
+    im.setMatrixAt(i, o.matrix)
+  })
+  im.userData.pruchozi = true
+  im.computeBoundingSphere()
+  g.add(im)
 }
 
 /** Betonový truhlík s trávami (délka L, šířka 0,6 m, výška 0,5 m). */
 export function truhlik(g: THREE.Group, L: number) {
   b(g, L, 0.5, 0.6, 0, 0, 0, V.beton, 0.01)
-  const rnd = nahoda(Math.round(L * 10))
-  for (let x = -L / 2 + 0.4; x < L / 2 - 0.15; x += 0.55) {
-    for (let j = 0; j < 5; j++) {
-      const a = (j / 5) * Math.PI * 2
-      const t = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.75, 5), V.trava)
-      t.position.set(x + Math.cos(a) * 0.08, 0.5 + 0.37, Math.sin(a) * 0.1)
-      t.rotation.set(Math.sin(a) * 0.3, rnd(), -Math.cos(a) * 0.3)
-      g.add(t)
-    }
-  }
+  b(g, L - 0.08, 0.01, 0.52, 0, 0.495, 0, V.hlina)
+  const trsy: [number, number, number, number][] = []
+  for (let x = -L / 2 + 0.25; x < L / 2 - 0.1; x += 0.36) trsy.push([x, 0.5, (trsy.length % 2 ? 1 : -1) * 0.08, 0.7])
+  travy(g, trsy, Math.round(L * 10))
 }
 
 /** Vyvýšený dřevěný záhon na zeleninu 2,4 × 1 m (v. 45 cm). */
@@ -140,16 +170,21 @@ export function vyvysenyZahon(g: THREE.Group) {
   b(g, t, H, D - 2 * t, W / 2 - t / 2, 0, 0, V.modrin)
   b(g, W - 2 * t, 0.03, D - 2 * t, 0, H - 0.08, 0, V.hlina, 0.005)
   const rnd = nahoda(5)
-  for (let i = 0; i < 6; i++) {
-    // salátové růžice
-    const k = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), V.salat[i % 2])
-    k.position.set(-0.9 + i * 0.36, H - 0.02, -0.2 + (i % 2) * 0.35)
-    k.scale.y = 0.55
-    k.rotation.set(rnd() * 3, rnd() * 3, 0)
-    k.castShadow = true
-    g.add(k)
+  // řádky salátu, mrkve a rajčat u opory
+  const salat: [number, number, number, number][] = [], nat: [number, number, number, number][] = [], raj: [number, number, number, number][] = [], plody: [number, number, number, number][] = []
+  for (let i = 0; i < 7; i++) for (let k = 0; k < 18; k++) salat.push([-1.02 + i * 0.3 + (rnd() - 0.5) * 0.2, H - 0.03 + rnd() * 0.1, 0.3 + (rnd() - 0.5) * 0.2, 0.1 + rnd() * 0.05])
+  for (let i = 0; i < 90; i++) nat.push([(rnd() - 0.5) * 2.1, H - 0.02 + rnd() * 0.16, (rnd() - 0.5) * 0.12, 0.1 + rnd() * 0.05])
+  for (const x of [-0.9, -0.3, 0.3, 0.9]) {
+    b(g, 0.02, 0.95, 0.02, x, H - 0.05, -0.32, V.sloupek)
+    for (let i = 0; i < 55; i++) raj.push([x + (rnd() - 0.5) * 0.3, H + rnd() * 0.85, -0.3 + (rnd() - 0.5) * 0.24, 0.12 + rnd() * 0.06])
+    for (let i = 0; i < 7; i++) plody.push([x + (rnd() - 0.5) * 0.3, H + 0.1 + rnd() * 0.6, -0.17 + (rnd() - 0.5) * 0.08, 0.028])
   }
+  olisteni(g, salat, 'srdcity', ['#a4cc62', '#8cbf58'], 3)
+  olisteni(g, nat, 'zpereny', ['#6a9a45', '#5d8f3a'], 4)
+  olisteni(g, raj, 'dlanity', ['#4f7f3a', '#5d8f3a'], 5)
+  kvitky(g, plody, RAJCE)
 }
+const RAJCE = m('#c8352b', { roughness: 0.4 })
 
 /** Tři nádoby na tříděný odpad. */
 export function popelnice(g: THREE.Group) {

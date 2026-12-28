@@ -68,6 +68,31 @@ export function orizni(b: Bod[], f: (p: Bod) => number): Bod[] {
   return out
 }
 
+/** Mnohoúhelník bez děr, rozdělený na díly. Díry smí sahat až na okraj i přes něj (schodiště u zdi přes víc místností). */
+export function odecti(body: Bod[], diry: Bod[][] = []): Bod[][] {
+  let dily = [body]
+  for (const dira of diry) {
+    const V = dira.map(([x, z]) => new THREE.Vector2(x, z))
+    for (const tri of THREE.ShapeUtils.triangulateShape(V, [])) {
+      const T = tri.map((i) => dira[i]), s = Math.sign(plochaSeZnamenkem(T)) || 1
+      const strany = T.map((a, i) => {
+        const b = T[(i + 1) % 3]
+        return ([x, z]: Bod) => s * ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]))
+      })
+      const nove: Bod[][] = []
+      for (const d of dily) {
+        let zbytek = d
+        for (const f of strany) {
+          nove.push(orizni(zbytek, (q) => -f(q))) // co je za touto hranou, zůstává
+          zbytek = orizni(zbytek, f)
+        }
+      }
+      dily = nove.filter((d) => d.length > 2 && plocha(d) > 1e-4)
+    }
+  }
+  return dily
+}
+
 export function nastavStin(m: THREE.Mesh, vrha = true) {
   m.castShadow = vrha
   m.receiveShadow = true

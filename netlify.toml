@@ -1,0 +1,3 @@
+[build]
+  command = "node demo/sestav.mjs"
+  publish = "demo/dist"

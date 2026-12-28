@@ -49,7 +49,7 @@ export function kvetinac(g: THREE.Group, r: number, h: number, mat: THREE.Materi
 }
 
 /** Sloučí kusy geometrie po materiálech do několika meshů (rychlé vykreslení i stovek listů). */
-function slouc(g: THREE.Group, kusy: [THREE.BufferGeometry, THREE.Material][]) {
+export function slouc(g: THREE.Group, kusy: [THREE.BufferGeometry, THREE.Material][]) {
   const podle = new Map<THREE.Material, THREE.BufferGeometry[]>()
   for (const [geo, mat] of kusy) {
     const gg = geo.index ? geo.toNonIndexed() : geo

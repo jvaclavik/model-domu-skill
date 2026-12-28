@@ -32,6 +32,8 @@ export const C = {
   drevo: drevoM('#b98f60'),
   drevoSv: drevoM('#e0c49a'),
   bila: m('#f2f1ec', { roughness: 0.32 }), // lakovaná dvířka – jemný odlesk
+  kuchyn: m('#66736a', { roughness: 0.55 }), // matná šalvějová dvířka kuchyně
+  platno: latkaM('#efe8da', 0.2),
   seda: m('#8c8f92', { roughness: 0.5 }),
   tmava: m('#3a3c3f', { roughness: 0.45 }),
   cerna: m('#1c1d1f', { roughness: 0.35 }),
@@ -70,6 +72,8 @@ export const C = {
   stinidlo: m('#efe6d4', { roughness: 0.9, side: THREE.DoubleSide, emissive: '#ffcf8a', emissiveIntensity: 0.35 }),
   kniha: [m('#8a3b2e'), m('#2f4a5e'), m('#d9cfb8'), m('#4f6b45'), m('#c49a4a'), m('#3a3633'), m('#a9a49b'), m('#6d2f3f')],
 }
+
+C.platno.side = THREE.DoubleSide
 
 /** Neviditelný objem – pohovky a postele jsou pro procházení pevný blok. */
 export const KOLIZE = new THREE.MeshBasicMaterial({ visible: false })

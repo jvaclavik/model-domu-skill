@@ -3,6 +3,7 @@
 // Klíč položky (např. `pohovka`, `postel180`, `wc`) je stabilní identifikátor – podle něj se položka ukládá do rozmístění.
 import * as THREE from 'three'
 import { postavAuto } from './auto'
+import { kotlovyGril } from './gril'
 import { drez, horniSkrinky, pracka, postel, rohovaSedacka, sedacka, spodniLinka, umyvadla, vanaGeo, varnaDeska } from './kusy'
 import { b, C, cyl, kuzel, m, mekky, nohy } from './pomocne'
 import { kvetinac, listy, monstera, olivovnik, potos, potosZavesny, sansevierie, strelicie } from './rostliny'
@@ -21,6 +22,10 @@ export interface TypNabytku {
   d: number // rozměr v ose z, m
   postav: (g: THREE.Group, p: ParametryPolozky) => void
   naStrop?: boolean // geometrie visí od stropu dolů (y = 0 je strop)
+  /** Druh stromu z druhy.ts (roste a mění se podle období) a jeho výchozí stáří letos na jaře. */
+  strom?: { druh: string; vek: number }
+  /** Svítidlo: světelný tok (lm), kde je zdroj [x, y, z] a kam svítí. */
+  svetlo?: { lm: number; bod: [number, number, number] }
   venku?: boolean // patří ven (stromy, keře, auto, zahradní nábytek)
 }
 
@@ -303,9 +308,9 @@ export const KATALOG: Record<string, TypNabytku> = {
     postav: (g) => {
       const zf = 0.3
       b(g, 1.25, 0.1, 0.54, 0, 0, -0.04, C.tmava)
-      b(g, 1.25, 2.35, 0.6, 0, 0.1, -0.01, C.bila)
+      b(g, 1.25, 2.35, 0.6, 0, 0.1, -0.01, C.kuchyn)
       const front = (x: number, y: number, w: number, h: number, uchytka: 'h' | 'v' | '') => {
-        b(g, w - 0.004, h - 0.004, 0.018, x, y + 0.002, zf, C.bila, 0.0015)
+        b(g, w - 0.004, h - 0.004, 0.018, x, y + 0.002, zf, C.kuchyn, 0.0015)
         if (uchytka === 'h') b(g, Math.min(0.3, w * 0.55), 0.012, 0.018, x, y + h - 0.045, zf + 0.018, C.cerna, 0.004)
         if (uchytka === 'v') b(g, 0.012, 0.45, 0.018, x - w / 2 + 0.05, y + 0.75, zf + 0.018, C.cerna, 0.004)
       }
@@ -334,7 +339,7 @@ export const KATALOG: Record<string, TypNabytku> = {
     nazev: 'Ostrůvek s varnou deskou a barem (dubová deska)', skupina: 'Kuchyň', w: 1.9, d: 1.0,
     postav: (g) => {
       spodniLinka(g, 1.8, { z: -0.175, D: 0.65, otocit: true, moduly: ['s', 'd', 's'] })
-      b(g, 1.8, 0.76, 0.02, 0, 0.1, 0.16, C.bila) // zadní čelo k baru
+      b(g, 1.8, 0.76, 0.02, 0, 0.1, 0.16, C.kuchyn) // zadní čelo k baru
       b(g, 1.9, 0.05, 1.0, 0, 0.86, 0, C.dub, 0.004)
       varnaDeska(g, -0.3, -0.2, 0.91, 0.6, 0.5)
       b(g, 0.3, 0.02, 0.2, 0.5, 0.91, -0.15, C.dub, 0.004)
@@ -575,7 +580,7 @@ export const KATALOG: Record<string, TypNabytku> = {
 
   // ── světla ──
   lampaKoule: {
-    nazev: 'Závěsné svítidlo – koule', skupina: 'Světla', w: 0.45, d: 0.45, naStrop: true,
+    nazev: 'Závěsné svítidlo – koule', skupina: 'Světla', w: 0.45, d: 0.45, naStrop: true, svetlo: { lm: 1100, bod: [0, -0.94, 0] },
     postav: (g) => {
       cyl(g, 0.003, 0.75, 0, -0.75, 0, C.cerna, 6)
       cyl(g, 0.06, 0.025, 0, -0.025, 0, C.cerna, 24)
@@ -586,15 +591,15 @@ export const KATALOG: Record<string, TypNabytku> = {
     },
   },
   svetloStropni: {
-    nazev: 'Stropní světlo', skupina: 'Světla', w: 0.45, d: 0.45, naStrop: true,
+    nazev: 'Stropní světlo', skupina: 'Světla', w: 0.45, d: 0.45, naStrop: true, svetlo: { lm: 1800, bod: [0, -0.12, 0] },
     postav: (g) => { cyl(g, 0.2, 0.05, 0, -0.05, 0, C.svitidlo, 32) },
   },
   svetloBodove: {
-    nazev: 'Bodové světlo do podhledu', skupina: 'Světla', w: 0.1, d: 0.1, naStrop: true,
+    nazev: 'Bodové světlo do podhledu', skupina: 'Světla', w: 0.1, d: 0.1, naStrop: true, svetlo: { lm: 450, bod: [0, -0.06, 0] },
     postav: (g) => { cyl(g, 0.045, 0.02, 0, -0.02, 0, C.svitidlo, 16) },
   },
   lustr: {
-    nazev: 'Lustr – 6 ramen (spodní hrana ~2,1 m)', skupina: 'Světla', w: 0.8, d: 0.8,
+    nazev: 'Lustr – 6 ramen (spodní hrana ~2,1 m)', skupina: 'Světla', w: 0.8, d: 0.8, svetlo: { lm: 2400, bod: [0, 2.05, 0] },
     postav: (g, p) => {
       const strop = p.strop ?? 2.6
       cyl(g, 0.07, 0.03, 0, strop - 0.03, 0, C.mosaz, 20)
@@ -612,7 +617,7 @@ export const KATALOG: Record<string, TypNabytku> = {
     },
   },
   lampaStojaci: {
-    nazev: 'Stojací lampa s látkovým stínidlem', skupina: 'Světla', w: 0.4, d: 0.4,
+    nazev: 'Stojací lampa s látkovým stínidlem', skupina: 'Světla', w: 0.4, d: 0.4, svetlo: { lm: 800, bod: [0, 1.4, 0] },
     postav: (g) => {
       kuzel(g, 0.15, 0.16, 0.025, 0, 0, 0, C.cerna, 32)
       cyl(g, 0.011, 1.3, 0, 0.025, 0, C.mosaz, 10)
@@ -626,7 +631,7 @@ export const KATALOG: Record<string, TypNabytku> = {
     },
   },
   lampaStolni: {
-    nazev: 'Stolní lampa (na stůl nastavte výšku)', skupina: 'Světla', w: 0.28, d: 0.28,
+    nazev: 'Stolní lampa (na stůl nastavte výšku)', skupina: 'Světla', w: 0.28, d: 0.28, svetlo: { lm: 400, bod: [0, 0.42, 0] },
     postav: (g) => {
       kuzel(g, 0.07, 0.09, 0.02, 0, 0, 0, C.cerna, 24)
       cyl(g, 0.009, 0.32, 0, 0.02, 0, C.mosaz, 8)
@@ -640,7 +645,7 @@ export const KATALOG: Record<string, TypNabytku> = {
     },
   },
   svetloNastenne: {
-    nazev: 'Nástěnné svítidlo do interiéru (výška 1,8 m)', skupina: 'Světla', w: 0.2, d: 0.16,
+    nazev: 'Nástěnné svítidlo do interiéru (výška 1,8 m)', skupina: 'Světla', w: 0.2, d: 0.16, svetlo: { lm: 400, bod: [0, 1.85, 0.06] },
     postav: (g) => {
       b(g, 0.11, 0.11, 0.015, 0, 1.7, -0.07, C.mosaz, 0.004) // destička na stěnu
       b(g, 0.018, 0.018, 0.09, 0, 1.76, -0.025, C.mosaz)
@@ -654,11 +659,11 @@ export const KATALOG: Record<string, TypNabytku> = {
     },
   },
   svetloFasada: {
-    nazev: 'Venkovní nástěnné světlo (na fasádu)', skupina: 'Světla', w: 0.12, d: 0.12, venku: true,
+    nazev: 'Venkovní nástěnné světlo (na fasádu)', skupina: 'Světla', w: 0.12, d: 0.12, venku: true, svetlo: { lm: 500, bod: [0, -0.2, 0.12] },
     postav: (g) => { b(g, 0.1, 0.2, 0.1, 0, -0.15, 0.05, C.cerna); b(g, 0.08, 0.02, 0.08, 0, -0.17, 0.06, C.svitidlo) },
   },
   sloupekZahradni: {
-    nazev: 'Zahradní sloupkové světlo (0,6 m)', skupina: 'Světla', w: 0.14, d: 0.14, venku: true,
+    nazev: 'Zahradní sloupkové světlo (0,6 m)', skupina: 'Světla', w: 0.14, d: 0.14, venku: true, svetlo: { lm: 300, bod: [0, 0.52, 0] },
     postav: (g) => {
       b(g, 0.12, 0.46, 0.12, 0, 0, 0, C.cerna, 0.01)
       const z = b(g, 0.1, 0.1, 0.1, 0, 0.46, 0, C.zarovka, 0.01)
@@ -667,7 +672,7 @@ export const KATALOG: Record<string, TypNabytku> = {
     },
   },
   svetloZemni: {
-    nazev: 'Zapuštěné světlo v zemi (nasvícení stromu, fasády)', skupina: 'Světla', w: 0.12, d: 0.12, venku: true,
+    nazev: 'Zapuštěné světlo v zemi (nasvícení stromu, fasády)', skupina: 'Světla', w: 0.12, d: 0.12, venku: true, svetlo: { lm: 300, bod: [0, 0.1, 0] },
     postav: (g) => {
       cyl(g, 0.06, 0.012, 0, 0, 0, C.kov, 24)
       cyl(g, 0.04, 0.004, 0, 0.012, 0, C.zarovka, 20)
@@ -706,13 +711,39 @@ export const KATALOG: Record<string, TypNabytku> = {
       }
     },
   },
-  gril: {
-    nazev: 'Gril', skupina: 'Venku', w: 0.6, d: 0.6,
-    postav: (g) => { const k = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), C.tmava); k.position.y = 0.85; k.castShadow = true; g.add(k); nohy(g, 0.4, 0.4, 0.7, C.kov, 0.025) },
-  },
+  gril: { nazev: 'Kotlový gril se stolkem', skupina: 'Venku', w: 1.14, d: 0.68, postav: (g) => kotlovyGril(g) },
   lehatko: {
-    nazev: 'Lehátko', skupina: 'Venku', w: 0.7, d: 1.9,
-    postav: (g) => { b(g, 0.7, 0.3, 1.4, 0, 0.05, 0.25, C.latkaSv); const z = b(g, 0.7, 0.08, 0.6, 0, 0.45, -0.55, C.latkaSv); z.rotation.x = -0.7 },
+    nazev: 'Lehátko', skupina: 'Venku', w: 0.7, d: 1.95,
+    postav: (g) => {
+      // dubový rám s latěmi, polohovací opěradlo a čalouněná matrace
+      for (const x of [-0.31, 0.31]) b(g, 0.05, 0.07, 1.95, x, 0.25, 0, C.dub, 0.006)
+      for (const x of [-0.31, 0.31]) for (const z of [-0.8, 0.8]) b(g, 0.05, 0.25, 0.06, x, 0, z, C.dub, 0.006)
+      for (let z = -0.2; z < 0.95; z += 0.1) b(g, 0.6, 0.018, 0.07, 0, 0.3, z, C.dub, 0.003)
+      mekky(g, 0.6, 0.08, 1.2, 0, 0.32, 0.34, C.latkaBezova, 0.03, 0.06)
+      const o = new THREE.Group()
+      o.position.set(0, 0.32, -0.25)
+      o.rotation.x = 0.72
+      g.add(o)
+      b(o, 0.6, 0.025, 0.72, 0, -0.02, -0.36, C.dub, 0.004)
+      mekky(o, 0.6, 0.08, 0.72, 0, 0, -0.36, C.latkaBezova, 0.03, 0.06)
+      mekky(o, 0.42, 0.07, 0.2, 0, 0.08, -0.56, C.latkaZelena, 0.03, 0.12)
+    },
+  },
+  slunecnik: {
+    nazev: 'Slunečník Ø 3 m', skupina: 'Venku', w: 3, d: 3,
+    postav: (g) => {
+      cyl(g, 0.26, 0.06, 0, 0, 0, C.beton, 28)
+      cyl(g, 0.024, 2.55, 0, 0.05, 0, C.dub, 14)
+      const p = new THREE.Mesh(new THREE.ConeGeometry(1.55, 0.5, 8, 1, true), C.platno)
+      p.position.y = 2.42
+      p.castShadow = p.receiveShadow = true
+      g.add(p)
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2, r = b(g, 1.56, 0.014, 0.018, Math.sin(a) * 0.75, 2.38, Math.cos(a) * 0.75, C.dub)
+        r.rotation.set(0, a + Math.PI / 2, 0)
+        r.rotateZ(-0.31 * (1))
+      }
+    },
   },
   ohniste: {
     nazev: 'Ohniště s posezením (2 lavice z kmene, 2 pařezy)', skupina: 'Venku', w: 3.9, d: 3.9,

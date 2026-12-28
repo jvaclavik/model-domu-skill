@@ -101,11 +101,16 @@ plochy: [{ obrys: [1.5, 8.5, 8.5, 11.5], y: -0.02, tl: 0.2, material: 'paluby', 
 ploty: [{ body: [...], vyska: 1.5, druh: 'pletivo' | 'latky' | 'plny' | 'zivy', podezdivka: 0.3 }]
 kvadry: [{ od: [7, 7, 3.2], do: [7.5, 9.3, 3.7], material: 'omitkaTmava', skupina: 'strecha', popis: 'Komín' }]
 poloha: { lat: 49.8, lon: 15.5, azimutSeveru: 0 }
+ulice: [{ body: [[-30, -9], [40, -9]], sirka: 5.5, chodnik: 1.5, hluk: 52 }]
+rozvody: [{ druh: 'voda', popis: 'studená voda', barva: '#3e7fd6', body: [[9.8, -1.2, -6], [9.8, -1.2, 2], [9.8, 0.4, 2]] }]
 ```
 - Terén: výškové body ze situace (y vůči ±0,000); mezi nimi se dopočítá; pod domem se srovná. Bez bodů `vyska: -0.3`.
 - `kvadry` – cokoli hranatého: komín, sloupy, pergola, markýza, kontejner, sousední dům (`skupina: 'venku'`).
   `od`/`do` jsou protější rohy `[x, y, z]` – pozor, **y uprostřed**.
 - `okoli` – ruční doplňky ke skutečnému okolí (`stavby`, `vynechat`); samotné okolí vytvoří `npm run okoli`, viz `okoli.md`.
+- `ulice` – osa vozovky; vykreslí ji s chodníky a zapne vrstvy Soukromí a Hluk (`hluk` = dB 10 m od osy: klidná 52, hlavní 68).
+- `rozvody` – `druh` je `topeni`, `voda`, `kanalizace` nebo `elektro`; body `[x, y, z]`, pod podlahou a zemí je y záporné.
+  Zadávej jen podle projektu, nevymýšlej je.
 - `azimutSeveru`: o kolik stupňů je „nahoru na výkrese“ otočeno od severu po směru hodin (šipka severu ukazuje
   doleva nahoru o 30° → nahoru je 30° východně od severu → `30`). Ověř stíny: v poledne míří k severu.
 
@@ -116,6 +121,8 @@ poloha: { lat: 49.8, lon: 15.5, azimutSeveru: 0 }
 ```
 - `typ` = klíč z katalogu (`src/nabytek/katalog.ts`, seznam v `reference/prohlizec.md`); `x, z` = střed;
   `rot` = stupně po směru hodin shora; `y` = výška nad podlahou (police, světla se pověsí na strop sama).
+- Stromy: `vysazeno` = rok výsadby (`2024.25` = jaro 2024), `vyska0` = výška při výsadbě v m; bez nich výchozí stáří.
+- `zamceno: true` = kus nejde omylem přesunout.
 - `podlazi: 'venku'` = stojí na terénu. Uživatel umí nábytek přidávat a posouvat v prohlížeči – po jeho úpravách
   si soubor znovu načti, než ho měníš.
 
@@ -132,5 +139,5 @@ Novou položku palety přidej do `MATERIALY` (změna enginu → `poznamky_pro_sk
 podklady: [{ soubor: 'pudorys-1np.pdf', strana: 1, podlazi: '1NP',
   body: [{ papir: [52.3, 41.0], model: [0, 0] }, { papir: [272.3, 211.0], model: [11, 8.5] }] }]
 ```
-Dva body (mm na papíře → m v modelu), co nejdál od sebe; otočení i měřítko se dopočítá. Zapni v panelu „Podklad“
+Dva body (mm na papíře → m v modelu), co nejdál od sebe; otočení i měřítko se dopočítá. Zapni ve Vrstvy → Zobrazení → Výkres
 (nebo `?podklad=1`) – při vývoji, na web se nedává.

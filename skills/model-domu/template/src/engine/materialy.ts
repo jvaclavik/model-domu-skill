@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import type { Material } from './typy'
 import { texDrevo, texKoberec, texSterka } from './textury'
 
-type Tex = 'drevo' | 'cihla' | 'sterka' | 'obklad' | 'taska' | 'dlazba' | 'dlazbaVenku' | 'strk' | 'trava' | 'plech' | 'koberec'
+type Tex = 'omitka' | 'drevo' | 'cihla' | 'sterka' | 'obklad' | 'taska' | 'dlazba' | 'dlazbaVenku' | 'strk' | 'trava' | 'plech' | 'koberec'
 interface Def {
   barva: string
   drsnost?: number
@@ -20,10 +20,11 @@ export const MATERIALY: Record<string, Def> = {
   // stěny
   malba: { barva: '#f3f1ec', drsnost: 0.95 },
   zdivo: { barva: '#f3f1ec', drsnost: 0.95 },
-  omitka: { barva: '#eeece6', textura: 'sterka', dlazdice: [1.6, 1.6] },
-  omitkaSeda: { barva: '#a3a5a1', textura: 'sterka', dlazdice: [1.6, 1.6] },
-  omitkaTmava: { barva: '#55585b', textura: 'sterka', dlazdice: [1.6, 1.6] },
-  omitkaBezova: { barva: '#ddd0b8', textura: 'sterka', dlazdice: [1.6, 1.6] },
+  omitka: { barva: '#eeece6', textura: 'omitka', dlazdice: [0.8, 0.8] },
+  omitkaSeda: { barva: '#a3a5a1', textura: 'omitka', dlazdice: [0.8, 0.8] },
+  omitkaTmava: { barva: '#55585b', textura: 'omitka', dlazdice: [0.8, 0.8] },
+  omitkaBila: { barva: '#f7f5f0', textura: 'omitka', dlazdice: [0.8, 0.8] },
+  omitkaBezova: { barva: '#ddd0b8', textura: 'omitka', dlazdice: [0.8, 0.8] },
   sokl: { barva: '#6d6f70', textura: 'sterka', dlazdice: [1.6, 1.6] },
   cihla: { barva: '#b0613f', textura: 'cihla', dlazdice: [0.5, 0.5] },
   beton: { barva: '#a9a8a3', textura: 'sterka', dlazdice: [2, 2] },
@@ -31,6 +32,7 @@ export const MATERIALY: Record<string, Def> = {
   obklad: { barva: '#9a7452', textura: 'obklad', dlazdice: [0.48, 1] },
   obkladSedy: { barva: '#a19e97', textura: 'obklad', dlazdice: [0.48, 1] },
   obkladTmavy: { barva: '#3e3b38', textura: 'obklad', dlazdice: [0.48, 1] },
+  modrin: { barva: '#b98a5c', textura: 'obklad', dlazdice: [0.76, 1] },
   // podlahy
   drevo: { barva: '#cda97f', textura: 'drevo', dlazdice: [1.2, 0.3] },
   drevoTmave: { barva: '#8a6644', textura: 'drevo', dlazdice: [1.2, 0.3] },
@@ -94,6 +96,15 @@ const sum = (g: CanvasRenderingContext2D, w: number, h: number, n: number, r: ()
 }
 
 const kresli: Record<Exclude<Tex, 'drevo' | 'sterka' | 'koberec'>, () => HTMLCanvasElement> = {
+  // jemně točená omítka: drobné zrno, žádné skvrny
+  omitka: () => {
+    const c = platno(256, 256), g = c.getContext('2d')!, r = nahoda(29)
+    g.fillStyle = '#fbfbfa'
+    g.fillRect(0, 0, 256, 256)
+    sum(g, 256, 256, 9000, r, 0.07)
+    sum(g, 256, 256, 5000, r, 0.5, true)
+    return c
+  },
   // cihly 250 × 65 mm, spára 10 mm – dlaždice textury 0,5 × 0,5 m = 2 cihly × ~6,7 řad
   cihla: () => {
     const c = platno(256, 256), g = c.getContext('2d')!, r = nahoda(3)
@@ -236,7 +247,7 @@ export function mat(m: Material | undefined, vychozi = 'malba'): THREE.Material 
   let x = cache.get(klic)
   if (x) return x
   let d: Def
-  if (typeof m === 'object') d = { barva: m.barva, drsnost: m.drsnost, textura: m.textura, dlazdice: m.textura ? MATERIALY[{ drevo: 'drevo', cihla: 'cihla', sterka: 'omitka', obklad: 'obklad', taska: 'taska', dlazba: 'dlazba' }[m.textura]].dlazdice : undefined }
+  if (typeof m === 'object') d = { barva: m.barva, drsnost: m.drsnost, textura: m.textura, dlazdice: m.textura ? MATERIALY[{ drevo: 'drevo', cihla: 'cihla', sterka: 'sterka', obklad: 'obklad', taska: 'taska', dlazba: 'dlazba' }[m.textura]].dlazdice : undefined }
   else {
     const jmeno = m ?? vychozi
     d = MATERIALY[jmeno] ?? (console.warn(`Neznámý materiál „${jmeno}“ – použita malba`), MATERIALY.malba)

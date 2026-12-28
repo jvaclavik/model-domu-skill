@@ -103,7 +103,7 @@ ukaž mezivýsledek. Ukázkový dům v šabloně je vzor zápisu – přepisuj h
    pergola), `poloha` + `azimutSeveru` ze šipky severu (pro stíny).
 9. **Skutečné okolí** (domy v Česku): `npm run okoli` přidá sousedy, stromy, město a krajinu a podle katastru
    zpřesní sever. Nabídni to, jakmile sedí obvod; postup v `reference/okoli.md`. Sever oprav i tehdy, když okolí nechce.
-10. **Nábytek a zahrada**: buď uživatel sám v prohlížeči (panel „Nábytek a zahrada“ → uloží do `src/dum/nabytek.json`),
+10. **Nábytek a zahrada**: buď uživatel sám v prohlížeči (tužka vpravo dole nebo E, pak katalog → uloží do `src/dum/nabytek.json`),
    nebo ty podle výkresu (zařizovací předměty, kuchyň, sanita) – katalog v `reference/prohlizec.md`.
 - Co výkres neříká (barvy fasády, podlahy, střešní krytina), se zeptej, nebo zvol rozumně a řekni to.
 - Rozpory mezi výkresy (půdorys vs. řez) a „postaveno jinak“ zapisuj do `STAV.md` → Rozhodnutí.

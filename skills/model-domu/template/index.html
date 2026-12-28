@@ -2,21 +2,19 @@
 <html lang="cs">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>3D model domu</title>
   </head>
   <body>
     <div id="scena"></div>
-    <aside id="panel"></aside>
-    <button id="panelBtn" title="Skrýt / zobrazit panel">☰</button>
-    <div id="kompas" title="Sever – klik natočí pohled na sever"><span>S</span>▲</div>
-    <div id="lista" role="toolbar" aria-label="Rychlé ovládání"></div>
-    <div id="zamerovac" hidden></div>
-    <div id="joystick" hidden><i></i></div>
-    <div id="zkratky" hidden></div>
     <div id="zdroj" hidden></div>
-    <div id="stav"><span id="info"></span><span id="souradnice"></span></div>
-    <div id="napoveda-chuze" hidden>Klik = zachytit myš · <b>W A S D</b> chůze · <b>Shift</b> běh · <b>Option / Alt</b> 3× rychleji · <b>mezerník</b> skok · <b>E</b> dveře · <b>Esc</b> konec</div>
+    <button id="kompas" class="kompas" title="Sever – klik natočí pohled na sever" aria-label="Natočit na sever" hidden>
+      <span class="kompas-ruzice"><b class="k-s">S</b><i class="k-j">J</i><i class="k-v">V</i><i class="k-z">Z</i><span class="k-jehla"></span></span>
+    </button>
+    <div id="zamerovac" class="zamerovac" hidden><i></i></div>
+    <div id="chuze-info" class="chuze-info" hidden></div>
+    <div id="joystick" class="joystick" aria-label="Chůze – táhněte prstem" hidden><span></span></div>
+    <div id="ui"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

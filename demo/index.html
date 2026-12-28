@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Model domu – váš dům ve 3D z výkresů, náčrtu nebo fotek</title>
+    <meta name="description" content="Skill pro Claude Code, který z vašich výkresů postaví 3D model domu. Projdete se jím v prohlížeči. Vyzkoušejte si ho na ukázkovém domě." />
+    <meta property="og:title" content="Model domu – váš dům ve 3D" />
+    <meta property="og:description" content="Z výkresů, náčrtu nebo fotek postaví Claude model, kterým se projdete v prohlížeči." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="cs_CZ" />
+    <!-- og:image -->
+    <meta name="theme-color" content="#cfe2ee" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 16 16 4l13 12v12H3z' fill='%23171b1d'/%3E%3Cpath d='M13 18h6v10h-6z' fill='%23cfe2ee'/%3E%3C/svg%3E" />
+    <link rel="preload" href="./pismo/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./styl.css" />
+  </head>
+  <body>
+    <a class="preskocit" href="#instalace">Přejít na instalaci</a>
+    <main>
+      <div class="prohlidka">
+        <div class="scena">
+          <img src="./obrazky/dum.jpg" alt="Ukázkový dům se sedlovou střechou a terasou" />
+          <iframe id="model" src="./model/?panel=0&amp;popisky=0" title="3D model ukázkového domu" tabindex="-1" inert></iframe>
+          <button id="zpet" class="tlacitko" hidden>Zpět na stránku</button>
+          <nav class="zastaveni" aria-label="Prohlídka domu">
+            <a href="#uvod" aria-current="true">Úvod</a>
+            <a href="#vykres">Výkres</a>
+            <a href="#prochazka">Procházka</a>
+            <a href="#slunce-krok">Slunce</a>
+            <a href="#rozbor">Bydlení</a>
+            <a href="#zarizeni">Zařízení</a>
+            <a href="#instalace">Jak začít</a>
+          </nav>
+        </div>
+
+        <section class="krok" id="uvod" data-krok="uvod">
+          <div class="karta uvod">
+            <h1>Projděte si svůj dům, než do něj vkročíte</h1>
+            <p>Dejte Claudovi výkresy, náčrt nebo fotky a postaví z nich 3D model, který si otevřete v prohlížeči. Programovat nemusíte.</p>
+            <div class="akce">
+              <a class="tlacitko hlavni" id="dolu" href="#vykres">Prohlédnout dům <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v11M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" /></svg></a>
+              <button class="tlacitko" data-prevzit>Ovládat model</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="krok" id="vykres" data-krok="vykres">
+          <div class="karta">
+            <h2>Čte se jako výkres</h2>
+            <p>Každé patro v řezu, s plochami místností a mřížkou po metru. Fasády ze všech čtyř stran.</p>
+            <div class="volby" role="group" aria-label="Pohled na dům">
+              <button data-vykres="1NP" aria-pressed="true">1. NP</button>
+              <button data-vykres="2NP" aria-pressed="false">2. NP</button>
+              <button data-vykres="dolni" aria-pressed="false">Jižní fasáda</button>
+              <button data-vykres="prava" aria-pressed="false">Východní fasáda</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="krok" id="prochazka" data-krok="prochazka">
+          <div class="karta">
+            <h2>Projdete se jím</h2>
+            <p>Chodíte klávesami, na telefonu joystickem, a vyjdete po schodech do patra. Zdi vás skrz nepustí, dveře otevřete kliknutím.</p>
+            <div class="volby" role="group" aria-label="Kde v domě stojíte">
+              <button data-misto="obyvak" aria-pressed="true">Obývák</button>
+              <button data-misto="terasa" aria-pressed="false">Terasa</button>
+              <button data-misto="loznice" aria-pressed="false">Ložnice</button>
+            </div>
+            <button class="tlacitko hlavni" data-prevzit>Projít se sám</button>
+          </div>
+        </section>
+
+        <section class="krok" id="slunce-krok" data-krok="slunce">
+          <div class="karta">
+            <h2>Uvidíte, kam svítí slunce</h2>
+            <p>Stíny odpovídají poloze domu, dni i hodině. Posuňte čas a podívejte se, kdy bude terasa ve stínu.</p>
+            <div class="volby" role="group" aria-label="Den v roce">
+              <button data-den="06-21" aria-pressed="true">21. června</button>
+              <button data-den="12-21" aria-pressed="false">21. prosince</button>
+            </div>
+            <label class="cas"><span>Čas <output id="hodina">14:00</output></span>
+              <input id="cas" type="range" min="300" max="1290" step="10" value="840" />
+            </label>
+            <p class="stav" id="slunce" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="krok" id="rozbor" data-krok="rozbor">
+          <div class="karta">
+            <h2>Zjistíte, jak se v něm bude žít</h2>
+            <p>Model odhadne teplotu i světlo v místnostech, cesty mezi nábytkem a místa na zahradě, kam je vidět z ulice.</p>
+            <div class="volby" role="group" aria-label="Co ukázat">
+              <button data-rozbor="teplo" aria-pressed="true">Teplo</button>
+              <button data-rozbor="svetlo" aria-pressed="false">Světlo</button>
+              <button data-rozbor="pohyb" aria-pressed="false">Průchodnost</button>
+              <button data-rozbor="soukromi" aria-pressed="false">Soukromí</button>
+            </div>
+            <button class="tlacitko hlavni" data-prevzit>Prozkoumat sám</button>
+          </div>
+        </section>
+
+        <section class="krok" id="zarizeni" data-krok="zarizeni">
+          <div class="karta">
+            <h2>Zařídíte si ho</h2>
+            <p>Přes 100 kusů nábytku a zahrady přetahujete myší. Větší změny řeknete Claudovi vlastními slovy:</p>
+            <blockquote>„Posuň příčku mezi pokoji o 30 cm doleva.“</blockquote>
+            <button class="tlacitko hlavni" data-prevzit="upravy">Přestavět nábytek</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="okoli">
+        <img src="./obrazky/okoli.jpg" width="1500" height="813" loading="lazy" alt="Ukázkový dům zasazený mezi domy a stromy skutečného města" />
+        <div>
+          <h2>Se skutečnými sousedy a kopci</h2>
+          <p>U domů v Česku stáhne Claude otevřená data zeměměřického úřadu a postaví kolem domu okolí až do 14 km: domy se střechami, stromy, rybníky a krajinu.</p>
+          <p class="drobne">Vymyšlený ukázkový dům zasazený do Telče. Okolí: © ČÚZK, CC BY 4.0. V živé ukázce nahoře okolí není.</p>
+        </div>
+      </section>
+
+      <section class="podklady">
+        <h2>Začnete s tím, co máte</h2>
+        <p>Čím víc podkladů, tím přesnější model. Dají se kombinovat a doplňovat postupně.</p>
+        <dl>
+          <div><dt>Projekt od architekta v PDF</dt><dd>Na centimetry. Claude čte kóty z výkresů a porovnává plochy místností s tabulkou.</dd></div>
+          <div><dt>Starší nebo naskenované výkresy</dt><dd>Velmi přesně, jen to trvá déle.</dd></div>
+          <div><dt>Ruční náčrt s rozměry</dt><dd>Dobře. Na to, co chybí, se Claude zeptá, nebo to odhadne.</dd></div>
+          <div><dt>Fotky a pár změřených rozměrů</dt><dd>Orientačně. Tvar, okna a střechu odhadne z fotek.</dd></div>
+          <div><dt>Jen představa</dt><dd>Návrh k diskusi, třeba když s novostavbou teprve začínáte.</dd></div>
+        </dl>
+      </section>
+
+      <section class="instalace" id="instalace">
+        <h2>Jak začít</h2>
+        <p>Potřebujete <a href="https://claude.com/claude-code">Claude Code</a> s předplatným Claude, <a href="https://nodejs.org">Node.js</a> 20 nebo novější a Google Chrome.</p>
+        <ol>
+          <li><p>V Claude Code přidejte skill:</p>
+            <div class="prikaz"><code>/plugin marketplace add https://github.com/jvaclavik/model-domu-skill</code><button data-kopirovat>Kopírovat</button></div></li>
+          <li><p>Nainstalujte ho a Claude Code restartujte:</p>
+            <div class="prikaz"><code>/plugin install model-domu@model-domu-skill</code><button data-kopirovat>Kopírovat</button></div></li>
+          <li><p>Napište, co chcete. Claude vás dál povede sám:</p>
+            <div class="prikaz"><code>Chci si udělat 3D model svého domu.</code><button data-kopirovat>Kopírovat</button></div></li>
+        </ol>
+        <h3>Co se děje s vašimi výkresy</h3>
+        <p>Soubory zůstávají ve složce na vašem počítači a Claude z nich čte při stavbě modelu. Na web se model dostane, jen když ho sami zveřejníte, a výkresy se do něj nepřibalí.</p>
+      </section>
+    </main>
+    <footer>
+      <p>Otevřený kód pod licencí <a href="https://github.com/jvaclavik/model-domu-skill/blob/main/LICENSE">GNU GPL v3</a>. Zdrojový kód skillu, modelu i této stránky je <a href="https://github.com/jvaclavik/model-domu-skill">na GitHubu</a>.</p>
+      <p>Dům v ukázce je vymyšlený.</p>
+    </footer>
+    <script type="module" src="./demo.js"></script>
+  </body>
+</html>

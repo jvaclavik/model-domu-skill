@@ -84,7 +84,7 @@ export function rohovaSedacka(g: THREE.Group, mat: THREE.Material) {
 
 /** Kuchyňské spodní skříňky: sokl, korpus, dvířka a šuplíky se spárami 3 mm, černé úchytky. Předek do +z. */
 export function spodniLinka(g: THREE.Group, W: number, o: { x?: number; z?: number; D?: number; mat?: THREE.Material; moduly?: ('d' | 's')[]; otocit?: boolean } = {}) {
-  const { x = 0, z = 0, D = 0.6, mat = C.bila } = o
+  const { x = 0, z = 0, D = 0.6, mat = C.kuchyn } = o
   const k = new THREE.Group()
   k.position.set(x, 0, z)
   if (o.otocit) k.rotation.y = Math.PI

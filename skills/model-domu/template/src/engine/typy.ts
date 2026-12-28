@@ -34,6 +34,10 @@ export interface Dum {
   /** Venkovní zpevněné plochy: terasa, chodník, příjezd, štěrk, trávník jiné barvy… */
   plochy?: Plocha[]
   ploty?: Plot[]
+  /** Ulice u pozemku – nakreslí se a počítá se z nich hluk a pohledy na zahradu. */
+  ulice?: Ulice[]
+  /** Trasy rozvodů z projektu (topení, voda, kanalizace, elektřina) – vrstva Rozvody. */
+  rozvody?: Rozvod[]
   /** Jednoduché kvádry pro všechno ostatní: sloupy, pergola, komín, markýza, sousední dům… */
   kvadry?: Kvadr[]
   /** Skutečné okolí z dat ČÚZK (vygeneruje `npm run okoli`) – tady jen ruční doplňky. */
@@ -238,6 +242,27 @@ export interface Plot {
   podezdivka?: number
 }
 
+export interface Ulice {
+  /** Osa ulice. */
+  body: Bod[]
+  sirka?: number // vozovka, výchozí 5,5
+  /** Chodník po obou stranách (m), výchozí 1,5; 0 = bez chodníku. */
+  chodnik?: number
+  /** Hluk ve vzdálenosti 10 m od osy (dB), výchozí 58. Klidná vedlejší ulice 52, hlavní silnice 68. */
+  hluk?: number
+  popis?: string
+}
+
+export type DruhRozvodu = 'topeni' | 'voda' | 'kanalizace' | 'elektro'
+export interface Rozvod {
+  druh: DruhRozvodu
+  /** Trasa [x, y, z] (y absolutně, pod podlahou i pod zemí záporné). */
+  body: [number, number, number][]
+  prumer?: number // m, výchozí podle druhu
+  barva?: string // např. studená #3e7fd6, teplá #d6453e
+  popis?: string // „studená voda“ – ukáže se v legendě
+}
+
 export interface Kvadr {
   /** Protější rohy [x, y, z] (y absolutně). */
   od: [number, number, number]
@@ -281,6 +306,11 @@ export interface Polozka {
   rot?: number // stupně, po směru hodin při pohledu shora
   y?: number // výška nad podlahou (m)
   seed?: number // stromy: tvar
+  /** Stromy: kdy byl vysazen (rok, např. 2024.25 = jaro 2024) a jak vysoký (m). Bez toho má výchozí stáří z katalogu. */
+  vysazeno?: number
+  vyska0?: number
+  /** Zamčený kus nejde omylem přesunout. */
+  zamceno?: boolean
   popis?: string
 }
 
